@@ -2307,9 +2307,7 @@
                     onclick="toggleDrawer(false); openMemoryDialog();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                         stroke-linejoin="round" aria-hidden="true">
-                        <path
-                            d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v2.5A1.5 1.5 0 0 0 10 19h4a1.5 1.5 0 0 0 1.5-1.5V15c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7z">
-                        </path>
+                        <path d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v2.5A1.5 1.5 0 0 0 10 19h4a1.5 1.5 0 0 0 1.5-1.5V15c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7z"></path>
                         <line x1="9.5" y1="22" x2="14.5" y2="22"></line>
                     </svg>
                     <span>Saved Memory</span>
@@ -2337,8 +2335,7 @@
             </div>
 
             <!-- ChatGPT-Style Multi-Conversation History List (Pinned + Recent) -->
-            <div class="drawer-chats-section" id="drawer-chats-section" style="display:none;"
-                aria-label="Your conversations">
+            <div class="drawer-chats-section" id="drawer-chats-section" style="display:none;" aria-label="Your conversations">
             </div>
 
             <!-- Subscription Card (Defaults to 300 Rs / 7 days; Monthly switchable in modal) -->
@@ -2396,8 +2393,7 @@
                         <span class="drawer-about-role">· Digital Mentor</span>
                     </div>
                     <p class="drawer-about-bio">
-                        Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan's
-                        real talks and reels.
+                        Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan's real talks and reels.
                     </p>
                     <div class="drawer-about-meta">
                         <div class="live-dot"></div>
@@ -2805,13 +2801,11 @@
     <dialog id="memory-dialog" class="native-modal" closedby="any" aria-labelledby="memory-dialog-title">
         <div class="native-dialog-card">
             <form method="dialog" style="position:absolute; top:14px; right:14px;">
-                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;"
-                    aria-label="Close Saved Memory">✕</button>
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Saved Memory">✕</button>
             </form>
             <h1 id="memory-dialog-title" class="native-dialog-title">Saved Memory</h1>
             <p class="native-dialog-desc">
-                Hassan AI automatically saves key facts about your goals, work, and life so you don't have to repeat
-                yourself across chats. You can edit or clear it anytime.
+                Hassan AI automatically saves key facts about your goals, work, and life so you don't have to repeat yourself across chats. You can edit or clear it anytime.
             </p>
             <textarea id="memory-dialog-textarea" class="memory-textarea" maxlength="950"
                 placeholder="No personal facts saved yet. As you chat, Hassan AI will remember key details here — or you can type them yourself."
@@ -2821,10 +2815,8 @@
                 <span id="memory-char-count">0 / 950</span>
             </div>
             <div class="native-dialog-actions">
-                <button type="button" id="memory-clear-btn" class="form-btn danger-btn"
-                    onclick="clearUserMemory()">Clear All</button>
-                <button type="button" id="memory-save-btn" class="form-btn" autofocus
-                    onclick="saveUserMemory()">Save</button>
+                <button type="button" id="memory-clear-btn" class="form-btn danger-btn" onclick="clearUserMemory()">Clear All</button>
+                <button type="button" id="memory-save-btn" class="form-btn" autofocus onclick="saveUserMemory()">Save</button>
             </div>
         </div>
     </dialog>
@@ -2833,19 +2825,15 @@
     <dialog id="rename-chat-dialog" class="native-modal" closedby="any" aria-labelledby="rename-chat-title">
         <div class="native-dialog-card" style="width: min(360px, calc(100vw - 32px));">
             <form method="dialog" style="position:absolute; top:14px; right:14px;">
-                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;"
-                    aria-label="Close Rename Chat">✕</button>
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Rename Chat">✕</button>
             </form>
             <h1 id="rename-chat-title" class="native-dialog-title">Rename chat</h1>
-            <input type="text" id="rename-chat-input" class="form-input" maxlength="80" placeholder="Conversation title"
-                autofocus>
+            <input type="text" id="rename-chat-input" class="form-input" maxlength="80" placeholder="Conversation title" autofocus>
             <div class="native-dialog-actions">
                 <form method="dialog" style="flex:1; display:flex;">
-                    <button type="submit" value="cancel" class="form-btn secondary-btn"
-                        style="width:100%;">Cancel</button>
+                    <button type="submit" value="cancel" class="form-btn secondary-btn" style="width:100%;">Cancel</button>
                 </form>
-                <button type="button" id="rename-chat-save-btn" class="form-btn"
-                    onclick="saveRenameConversation()">Save</button>
+                <button type="button" id="rename-chat-save-btn" class="form-btn" onclick="saveRenameConversation()">Save</button>
             </div>
         </div>
     </dialog>

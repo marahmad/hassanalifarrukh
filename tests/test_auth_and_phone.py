@@ -1726,6 +1726,27 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn('+3 free</span>', r_ui.text)
         self.assertNotIn('__SIGNUP_BONUS_QUESTIONS__', r_ui.text)
         self.assertNotIn('__REFERRAL_BONUS_QUESTIONS__', r_ui.text)
+        # CSS brace-balance & JS syntax guard: prevents unclosed CSS blocks or JS SyntaxErrors from shipping
+        import re as _re
+        import shutil as _shutil
+        import subprocess as _subprocess
+        import tempfile as _tempfile
+        from pathlib import Path as _Path
+        style_blocks = _re.findall(r"<style>([\s\S]*?)</style>", r_ui.text)
+        self.assertTrue(style_blocks)
+        for css_block in style_blocks:
+            depth = 0
+            for raw_ln in css_block.splitlines():
+                depth += raw_ln.count("{") - raw_ln.count("}")
+                self.assertGreaterEqual(depth, 0, f"Unexpected closing CSS brace near: {raw_ln}")
+            self.assertEqual(depth, 0, "Unclosed CSS block in chat.html <style>!")
+        if _shutil.which("node"):
+            scripts = _re.findall(r"<script>([\s\S]*?)</script>", r_ui.text)
+            self.assertTrue(scripts)
+            tmp_js = _Path(_tempfile.gettempdir()) / "hassan_chat_syntax_guard.js"
+            tmp_js.write_text(scripts[-1], encoding="utf-8")
+            chk = _subprocess.run(["node", "--check", str(tmp_js)], capture_output=True, text=True)
+            self.assertEqual(chk.returncode, 0, f"chat.html JS syntax error:\n{chk.stderr}")
 
     def test_eight_message_limit_reached_across_chat_api_and_dashboard(self):
         import json as _json
