@@ -603,14 +603,16 @@
         }
 
         .header-right-pill {
+            min-width: 40px;
             height: 40px;
-            padding: 0 6px;
+            padding: 0 2px;
             border-radius: var(--radius-full);
             background: #ffffff;
             border: 1px solid rgba(0, 0, 0, 0.07);
             box-shadow: var(--shadow-pill);
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 2px;
         }
 
@@ -1688,38 +1690,6 @@
             color: var(--text-primary);
         }
 
-        .header-more-wrap {
-            position: relative;
-            display: inline-flex;
-        }
-
-        .header-more-popover {
-            position: absolute;
-            top: calc(100% + 10px);
-            right: 0;
-            min-width: 212px;
-            background: #ffffff;
-            border: 1px solid rgba(0, 0, 0, 0.06);
-            border-radius: 18px;
-            padding: 6px;
-            box-shadow: var(--shadow-popover);
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            opacity: 0;
-            transform: scale(0.95);
-            transform-origin: top right;
-            pointer-events: none;
-            transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
-            z-index: 60;
-        }
-
-        .header-more-popover.open {
-            opacity: 1;
-            transform: scale(1);
-            pointer-events: auto;
-        }
-
         .feedback-anchor-wrap {
             position: relative;
             display: inline-flex;
@@ -1841,7 +1811,6 @@
             .modal-card,
             .msg-row,
             .feedback-popover,
-            .header-more-popover,
             .toast-notify {
                 animation: none !important;
                 transition: opacity 150ms ease !important;
@@ -1906,26 +1875,44 @@
             </div>
 
             <div class="drawer-nav-list">
-                <button id="sidebar-checkin-btn" class="drawer-nav-item"
+                <button type="button" id="sidebar-new-chat-btn" class="drawer-nav-item"
+                    onclick="toggleDrawer(false); startNewChat();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>New chat</span>
+                </button>
+                <button type="button" id="sidebar-restore-history-btn" class="drawer-nav-item" style="display:none;"
+                    onclick="toggleDrawer(false); restoreFullHistory();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    <span>Previous chat</span>
+                </button>
+                <button type="button" id="sidebar-checkin-btn" class="drawer-nav-item"
                     onclick="toggleDrawer(false); triggerDailyCheckIn();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
+                        stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"></circle>
                         <polyline points="12 7 12 12 15.5 14"></polyline>
                     </svg>
                     <span>Daily Check-In</span>
                 </button>
-                <button class="drawer-nav-item" onclick="toggleDrawer(false); openDemoVideoModal();">
+                <button type="button" class="drawer-nav-item" onclick="toggleDrawer(false); openDemoVideoModal();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
+                        stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"></circle>
                         <polygon points="10 8.5 16 12 10 15.5 10 8.5"></polygon>
                     </svg>
                     <span>Watch Real Demo</span>
                 </button>
-                <button class="drawer-nav-item" onclick="toggleDrawer(false); openReferralModal();">
+                <button type="button" class="drawer-nav-item" onclick="toggleDrawer(false); openReferralModal();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round">
+                        stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="8" width="18" height="4" rx="1"></rect>
                         <path d="M12 8v13"></path>
                         <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
@@ -2043,67 +2030,6 @@
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                             </svg>
                         </button>
-                        <div class="header-more-wrap">
-                            <button type="button" id="header-more-btn" class="btn-icon" title="More options"
-                                aria-label="More options" onclick="toggleHeaderMoreMenu(event)">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                                    <circle cx="5" cy="12" r="1.4" fill="currentColor"></circle>
-                                    <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
-                                    <circle cx="19" cy="12" r="1.4" fill="currentColor"></circle>
-                                </svg>
-                            </button>
-                            <div id="header-more-popover" class="header-more-popover" role="group" aria-label="Chat options">
-                                <button type="button" id="more-restore-history-btn" class="feedback-popover-item"
-                                    style="display:none;" onclick="closeHeaderMoreMenu(); restoreFullHistory();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <polyline points="1 4 1 10 7 10"></polyline>
-                                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                                    </svg>
-                                    <span>Previous chat</span>
-                                </button>
-                                <button type="button" class="feedback-popover-item"
-                                    onclick="closeHeaderMoreMenu(); triggerDailyCheckIn();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="9"></circle>
-                                        <polyline points="12 7 12 12 15.5 14"></polyline>
-                                    </svg>
-                                    <span>Daily Check-In</span>
-                                </button>
-                                <button type="button" class="feedback-popover-item"
-                                    onclick="closeHeaderMoreMenu(); openReferralModal();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <rect x="3" y="8" width="18" height="4" rx="1"></rect>
-                                        <path d="M12 8v13"></path>
-                                        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
-                                        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path>
-                                    </svg>
-                                    <span>Invite Friends</span>
-                                </button>
-                                <button type="button" class="feedback-popover-item"
-                                    onclick="closeHeaderMoreMenu(); openDemoVideoModal();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="9"></circle>
-                                        <polygon points="10 8.5 16 12 10 15.5 10 8.5"></polygon>
-                                    </svg>
-                                    <span>Watch Demo</span>
-                                </button>
-                                <button type="button" id="more-auth-action-btn" class="feedback-popover-item"
-                                    onclick="closeHeaderMoreMenu(); handleDrawerAccountAction();">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                                        <polyline points="16 17 21 12 16 7"></polyline>
-                                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                                    </svg>
-                                    <span id="more-auth-action-label">Sign in</span>
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </header>
@@ -2643,6 +2569,13 @@
         }
 
         // ── Hamburger Drawer Toggle ────────────────────────────────────
+        function syncDrawerHistoryButton() {
+            const restoreBtn = document.getElementById('sidebar-restore-history-btn');
+            if (restoreBtn) {
+                restoreBtn.style.display = (APP_STATE.authenticated && APP_STATE.historyLoaded && APP_STATE.inNewChatView) ? 'flex' : 'none';
+            }
+        }
+
         function toggleDrawer(open) {
             const container = document.getElementById('app-root-container');
             if (open === undefined) {
@@ -2652,6 +2585,7 @@
             }
 
             if (APP_STATE.drawerOpen) {
+                syncDrawerHistoryButton();
                 container.classList.add('drawer-open');
             } else {
                 container.classList.remove('drawer-open');
@@ -2669,29 +2603,7 @@
             document.querySelectorAll('.feedback-popover.open').forEach(el => el.classList.remove('open'));
         }
 
-        function closeHeaderMoreMenu() {
-            const pop = document.getElementById('header-more-popover');
-            if (pop) pop.classList.remove('open');
-        }
-
-        function toggleHeaderMoreMenu(ev) {
-            if (ev) ev.stopPropagation();
-            closeAllFeedbackPopovers();
-            const pop = document.getElementById('header-more-popover');
-            if (!pop) return;
-            const restoreBtn = document.getElementById('more-restore-history-btn');
-            if (restoreBtn) {
-                restoreBtn.style.display = (APP_STATE.authenticated && APP_STATE.historyLoaded && APP_STATE.inNewChatView) ? 'flex' : 'none';
-            }
-            const authLabel = document.getElementById('more-auth-action-label');
-            if (authLabel) {
-                authLabel.textContent = APP_STATE.authenticated ? 'Sign out' : 'Sign in';
-            }
-            pop.classList.toggle('open');
-        }
-
         function startNewChat() {
-            closeHeaderMoreMenu();
             closeAllFeedbackPopovers();
             if (APP_STATE.isSending) {
                 stopActiveGeneration();
@@ -2706,6 +2618,7 @@
             } else {
                 injectGuestWelcome();
             }
+            syncDrawerHistoryButton();
             const input = document.getElementById('user-chat-input');
             if (input) {
                 input.value = '';
@@ -2714,13 +2627,14 @@
             }
             syncSendButtonState();
             if (hasUserMessages) {
-                showToast(APP_STATE.authenticated ? 'Fresh chat ready — earlier messages stay saved in ⋯' : 'Fresh chat ready');
+                showToast(APP_STATE.authenticated ? 'Fresh chat ready — open menu for previous chat' : 'Fresh chat ready');
             }
         }
 
         async function restoreFullHistory() {
             if (!APP_STATE.authenticated) return;
             APP_STATE.inNewChatView = false;
+            syncDrawerHistoryButton();
             const loaded = await fetchAndHydrateHistory();
             if (!loaded) {
                 showToast('No earlier messages saved yet');
@@ -2750,16 +2664,12 @@
             if (!e.target.closest('.feedback-anchor-wrap')) {
                 closeAllFeedbackPopovers();
             }
-            if (!e.target.closest('.header-more-wrap')) {
-                closeHeaderMoreMenu();
-            }
         });
 
         // Close drawer/modals/popovers on Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAllFeedbackPopovers();
-                closeHeaderMoreMenu();
                 toggleDrawer(false);
                 closePaywallModal();
                 closeReferralModal();
