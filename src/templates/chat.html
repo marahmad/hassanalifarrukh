@@ -521,8 +521,56 @@
         .header-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            flex: 0 1 auto;
             min-width: 0;
+        }
+
+        /* WhatsApp-style Floating Contact Pill (Avatar + Hassan Ali Farrukh) */
+        .header-profile-pill {
+            height: 40px;
+            padding: 4px 14px 4px 4px;
+            border-radius: var(--radius-full);
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            box-shadow: var(--shadow-pill);
+            color: var(--text-primary);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .header-profile-pill:active {
+            transform: scale(0.97);
+            background: var(--bg-subtle);
+        }
+
+        .header-profile-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            display: block;
+            background: var(--bg-subtle);
+        }
+
+        .header-profile-name {
+            font-size: 14.5px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.2;
         }
 
         /* Circular Staggered 2-Line Menu Button */
@@ -1770,6 +1818,7 @@
             }
 
             .badge-pill:hover,
+            .header-profile-pill:hover,
             .demo-trigger-card:hover {
                 background: #fafafa;
             }
@@ -1802,6 +1851,15 @@
         @media (max-width: 600px) {
             .chat-header {
                 padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px;
+            }
+
+            .header-profile-pill {
+                padding: 4px 12px 4px 4px;
+                gap: 7px;
+            }
+
+            .header-profile-name {
+                font-size: 14px;
             }
 
             .messages-container {
@@ -1963,11 +2021,11 @@
                         </svg>
                     </button>
 
-                    <button type="button" id="plan-badge-pill" class="badge-pill trial" onclick="handlePlanBadgeClick()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z" />
-                        </svg>
-                        <span>Upgrade</span>
+                    <button type="button" id="header-profile-pill" class="header-profile-pill"
+                        onclick="toggleDrawer(true)" aria-label="Hassan Ali Farrukh — open profile and plans">
+                        <img src="/static/hassan_avatar.jpg" alt="" width="32" height="32"
+                            decoding="async" class="header-profile-avatar" aria-hidden="true">
+                        <span class="header-profile-name">Hassan Ali Farrukh</span>
                     </button>
                 </div>
 
@@ -4329,8 +4387,10 @@
                 const isStarter = (tier || APP_STATE.currentTier) === 'starter';
                 const expLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
                 if (isStarter) {
-                    badge.className = 'badge-pill starter';
-                    badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>__STARTER_DAYS__-Day Pass</span>`;
+                    if (badge) {
+                        badge.className = 'badge-pill starter';
+                        badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>__STARTER_DAYS__-Day Pass</span>`;
+                    }
                     if (subBanner) {
                         subBanner.textContent = expLabel
                             ? `__STARTER_DAYS__-Day Starter Active · Until ${expLabel}`
@@ -4341,12 +4401,14 @@
                     if (sbCond) sbCond.textContent = '30 days · Monthly upgrade';
                     if (memCta) memCta.textContent = 'Upgrade to Monthly — __MONTHLY_PRICE__ Rs';
                 } else {
-                    badge.className = 'badge-pill pro';
-                    badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Full Access</span>`;
+                    if (badge) {
+                        badge.className = 'badge-pill pro';
+                        badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Full Access</span>`;
+                    }
                     if (subBanner) {
                         subBanner.textContent = expLabel
                             ? `Full Access Active · Until ${expLabel}`
-                            : 'Full Access Active · Unlimited';
+                            : 'Full Access Active — Unlimited';
                         subBanner.style.display = 'block';
                     }
                     if (sbPrice) sbPrice.textContent = '__MONTHLY_PRICE__ Rs';
@@ -4354,8 +4416,10 @@
                     if (memCta) memCta.textContent = 'Extend / Renew Pass';
                 }
             } else {
-                badge.className = 'badge-pill trial';
-                badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Upgrade</span>`;
+                if (badge) {
+                    badge.className = 'badge-pill trial';
+                    badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Upgrade</span>`;
+                }
                 if (subBanner) subBanner.style.display = 'none';
                 if (sbPrice) sbPrice.textContent = '__STARTER_PRICE__ Rs';
                 if (sbCond) sbCond.textContent = '__STARTER_DAYS__ days · Monthly available';

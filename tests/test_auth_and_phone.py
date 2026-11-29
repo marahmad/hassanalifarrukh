@@ -624,11 +624,11 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn("shareReferralOnWhatsApp()", r_home.text)
         self.assertIn("Send Screenshot on WhatsApp", r_home.text)
 
-        # Create referrer and exhaust all 5 free trial messages -> paywalled
+        # Create referrer and exhaust all free trial messages -> paywalled
         ref_user = database.get_or_create_google_user("g_ref_owner", "owner@example.com", "Owner")
         ref_uid = ref_user["phone_number"]
         ref_code = ref_user["referral_code"]
-        for _ in range(5):
+        for _ in range(config.FREE_TRIAL_QUESTIONS):
             database.record_user_query(ref_uid)
         can_before, status_before, _ = database.can_user_chat(ref_uid)
         self.assertFalse(can_before)
@@ -650,7 +650,7 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
 
         ref_after = database.get_user_by_identifier(ref_uid)
         self.assertEqual(ref_after["bonus_trial_questions"], 3)
-        self.assertEqual(database.get_user_trial_limit(ref_after), 8)
+        self.assertEqual(database.get_user_trial_limit(ref_after), config.FREE_TRIAL_QUESTIONS + 3)
         can_after, status_after, _ = database.can_user_chat(ref_uid)
         self.assertTrue(can_after)
         self.assertEqual(status_after, "free_trial")
@@ -1690,6 +1690,21 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn("Good response", r_ui.text)
         self.assertIn("Bad response", r_ui.text)
         self.assertIn('placeholder="Ask Hassan AI"', r_ui.text)
+        # Every interactive control has a real, purposeful action
+        self.assertIn('id="new-chat-btn"', r_ui.text)
+        self.assertIn("startNewChat()", r_ui.text)
+        self.assertIn('id="header-more-popover"', r_ui.text)
+        self.assertIn("toggleHeaderMoreMenu(event)", r_ui.text)
+        self.assertIn("handleSendOrStopAction()", r_ui.text)
+        self.assertIn("stopActiveGeneration()", r_ui.text)
+        self.assertIn("handleDrawerAccountAction()", r_ui.text)
+        self.assertIn("handleExpiredTickerClick()", r_ui.text)
+        self.assertIn('id="ob-close-icon"', r_ui.text)
+        self.assertIn("CHECKMARK_SVG", r_ui.text)
+        # WhatsApp-style floating header contact pill with Hassan's photo and full name
+        self.assertIn('id="header-profile-pill"', r_ui.text)
+        self.assertIn('class="header-profile-avatar"', r_ui.text)
+        self.assertIn('<span class="header-profile-name">Hassan Ali Farrukh</span>', r_ui.text)
 
 
 if __name__ == "__main__":
