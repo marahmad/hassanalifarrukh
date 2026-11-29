@@ -20,6 +20,7 @@ from src.config import (
     JAZZCASH,
     MAX_REFERRAL_BONUS_QUESTIONS,
     MONTHLY_PRICE_PKR,
+    PENDING_TRX_GRACE_QUESTIONS,
     RAAST_ID,
     RAAST_ID_NUMBER,
     SIGNUP_REFERRAL_BONUS_QUESTIONS,
@@ -70,6 +71,7 @@ def _get_base_template() -> str:
         .replace("__FREE_TRIAL_QUESTIONS__", str(FREE_TRIAL_QUESTIONS))
         .replace("__SIGNUP_BONUS_QUESTIONS__", str(SIGNUP_REFERRAL_BONUS_QUESTIONS))
         .replace("__MAX_BONUS_QUESTIONS__", str(MAX_REFERRAL_BONUS_QUESTIONS))
+        .replace("__PENDING_TRX_GRACE_QUESTIONS__", str(PENDING_TRX_GRACE_QUESTIONS))
         .replace("__SUPPORT_WHATSAPP_PHONE__", str(support_wa_phone))
         .replace("__GOOGLE_CLIENT_ID__", str(GOOGLE_CLIENT_ID))
         .replace("__GOOGLE_OAUTH_ENABLED__", google_oauth_enabled)

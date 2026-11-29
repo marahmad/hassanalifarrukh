@@ -278,9 +278,9 @@ def build_hassan_chat_messages(
         if trial_remaining is not None and trial_remaining <= 1:
             tier_instructions = (
                 "\n### FINAL FREE TRIAL TURN (HIGH-VALUE CLIMAX):\n"
-                "This is the user's LAST free trial message. Do NOT end with dry diagnostic questions. "
-                "Deliver your sharpest, most memorable diagnosis and a concrete immediate game plan they can execute tonight, "
-                f"and naturally mention that once they unlock the {STARTER_DAYS}-Day Starter Pass (PKR {STARTER_PRICE_PKR:,}) or Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) you'll stay in their corner to track their daily progress.\n"
+                "This is the user's LAST free trial message. Do NOT end with dry diagnostic questions or quote any pricing/plans yet. "
+                "Deliver your sharpest, most memorable diagnosis and a concrete immediate game plan they can execute tonight "
+                "so they feel genuinely helped and naturally want to continue their momentum.\n"
             )
         else:
             tier_instructions = (

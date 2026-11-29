@@ -2344,7 +2344,7 @@
             </button>
 
             <div style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin: -2px 0;">
-                Or enter Transaction ID below (+2 instant messages while verifying)
+                Or enter Transaction ID below (+__PENDING_TRX_GRACE_QUESTIONS__ instant messages while verifying)
             </div>
 
             <div class="form-group">
@@ -2448,6 +2448,7 @@
         const GOOGLE_OAUTH_ENABLED = __GOOGLE_OAUTH_ENABLED__;
         const GOOGLE_CLIENT_ID = "__GOOGLE_CLIENT_ID__";
         const SUPPORT_WHATSAPP_PHONE = "__SUPPORT_WHATSAPP_PHONE__";
+        const BASE_FREE_TRIAL = __FREE_TRIAL_QUESTIONS__;
         const INITIAL_AUTH = __INITIAL_AUTH_JSON__;
         const INITIAL_HISTORY = __INITIAL_HISTORY_JSON__;
         const PKT_TZ = 'Asia/Karachi';
@@ -2462,7 +2463,7 @@
             avatarUrl: '',
             authProvider: '',
             trialQuestionsUsed: 0,
-            maxFreeTrial: __FREE_TRIAL_QUESTIONS__,
+            maxFreeTrial: BASE_FREE_TRIAL,
             currentTier: 'trial',
             selectedPlan: 'starter',
             memorySummary: '',
@@ -2479,6 +2480,7 @@
             lastRenderedDateKey: '',
             renderedMessageIds: new Set(),
             guestPreviewUsed: !!(INITIAL_AUTH && INITIAL_AUTH.guest_preview_used),
+            suppressPostLastTicker: false,
             isRecording: false,
             isTranscribing: false,
             isSending: false
@@ -3104,8 +3106,9 @@
             APP_STATE.authProvider = user.auth_provider || 'google';
             APP_STATE.referralCode = user.referral_code || 'HASSAN-XXXX';
             APP_STATE.currentTier = user.is_subscribed ? (user.tier === 'starter' ? 'starter' : 'pro') : 'trial';
-            APP_STATE.trialQuestionsUsed = user.trial_questions_used || 0;
-            APP_STATE.maxFreeTrial = user.max_free_trial || APP_STATE.maxFreeTrial;
+            APP_STATE.trialQuestionsUsed = Math.max(0, Number(user.trial_questions_used) || 0);
+            const fallbackMaxTrial = BASE_FREE_TRIAL + Math.max(0, Number(user.bonus_trial_questions) || 0);
+            APP_STATE.maxFreeTrial = Math.max(BASE_FREE_TRIAL, Number(user.max_free_trial) || fallbackMaxTrial);
             APP_STATE.isSubscribed = !!user.is_subscribed;
             APP_STATE.subscriptionExpiry = user.subscription_expiry || '';
             if (typeof user.memory_summary === 'string') {
@@ -3557,6 +3560,8 @@
             const raw = String(text || '').trim();
             if (raw.length < 20) return false;
             const skipNeedles = [
+                'free limit',
+                'Get yours at',
                 'free questions are up',
                 'reply with your Transaction ID',
                 'Unlock **Full Access',
@@ -4011,18 +4016,6 @@
             </div>`;
         }
 
-        function _buildTrialExhaustedCardHtml() {
-            return `
-            <div class="guest-inline-cta" style="margin-top: 12px;">
-                <div style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.45;">
-                    <strong style="color: var(--text-primary);">Free trial finished.</strong> Unlock unlimited chats &amp; voice mentorship for <strong>__STARTER_PRICE__ Rs</strong> <span style="font-size: 11.5px; color: var(--text-muted);">(__STARTER_DAYS__ days · Monthly plan available)</span>.
-                </div>
-                <button type="button" class="guest-inline-cta-btn" onclick="openPaywallModal()">
-                    Upgrade — __STARTER_PRICE__ Rs
-                </button>
-            </div>`;
-        }
-
         // ── Send, Real Stop-Generation Abort & Word-by-Word Streaming Flow ──
         function syncSendButtonState() {
             const sendBtn = document.getElementById('send-msg-btn');
@@ -4127,6 +4120,9 @@
                         openPaywallModal();
                         return;
                     }
+                    if (data.paywalled || (data.reply && (data.reply.includes('free limit') || data.reply.includes('Get yours at')))) {
+                        APP_STATE.suppressPostLastTicker = false;
+                    }
                     if (data.user) syncUserState(data.user);
                     appendMessageBubble('ai', data.reply || 'No response received. Please try again.');
                     return;
@@ -4162,6 +4158,13 @@
                         } else if (evt.type === 'done') {
                             doneHandled = true;
                             setTypingState(false);
+                            const isPaywalledTurn = !!(evt.paywalled || (evt.reply && (evt.reply.includes('free limit') || evt.reply.includes('free questions are up'))));
+                            if (isPaywalledTurn) {
+                                APP_STATE.suppressPostLastTicker = false;
+                            } else if (evt.trial_exhausted && !isGuestPreview) {
+                                // Let the user read their last free reply uninterrupted; show the 300 Rs prompt only on the next message
+                                APP_STATE.suppressPostLastTicker = true;
+                            }
                             if (evt.user) syncUserState(evt.user);
                             const finalReply = evt.reply || streamedRaw || 'No response received. Please try again.';
                             if (!streamBubble) {
@@ -4185,11 +4188,11 @@
                             } else {
                                 APP_STATE.historyLoaded = true;
                                 const paywallHtml = _buildPaywallActionHtml(finalReply);
-                                streamBubble.extraEl.innerHTML = paywallHtml || (evt.trial_exhausted ? _buildTrialExhaustedCardHtml() : '');
+                                streamBubble.extraEl.innerHTML = paywallHtml;
                                 if (streamBubble.actionsEl && !paywallHtml) {
                                     streamBubble.actionsEl.innerHTML = _buildAiActionsBarHtml(finalReply);
                                 }
-                                if (evt.paywalled || finalReply.includes('free limit') || finalReply.includes('free questions are up')) {
+                                if (isPaywalledTurn) {
                                     APP_STATE.trialQuestionsUsed = APP_STATE.maxFreeTrial;
                                     updateTrialIndicator();
                                 }
@@ -4346,8 +4349,8 @@
         }
 
         function updateTrialIndicator() {
-            const used = APP_STATE.trialQuestionsUsed;
-            const max = APP_STATE.maxFreeTrial;
+            const used = Math.max(0, Number(APP_STATE.trialQuestionsUsed) || 0);
+            const max = Math.max(BASE_FREE_TRIAL, Number(APP_STATE.maxFreeTrial) || BASE_FREE_TRIAL);
             const countLabel = document.getElementById('trial-count-label');
             const ticker = document.getElementById('trial-ticker-bar');
 
@@ -4362,11 +4365,17 @@
             const pct = Math.min((used / max) * 100, 100);
 
             if (pct >= 100) {
-                ticker.classList.add('expired');
-                countLabel.innerHTML = `Free limit reached · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openPaywallModal()">Get yours at __STARTER_PRICE__ Rs</span> <span style="font-size: 11px;">(__STARTER_DAYS__ days)</span>`;
+                if (APP_STATE.suppressPostLastTicker) {
+                    ticker.classList.remove('expired');
+                    countLabel.innerHTML = `0 of ${max} free messages left`;
+                } else {
+                    ticker.classList.add('expired');
+                    countLabel.innerHTML = `Free limit reached · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openPaywallModal()">Get yours at __STARTER_PRICE__ Rs today</span> <span style="font-size: 11px;">(__STARTER_DAYS__ days)</span>`;
+                }
                 const chatInput = document.getElementById('user-chat-input');
                 if (chatInput) chatInput.placeholder = "Ask Hassan AI";
             } else {
+                APP_STATE.suppressPostLastTicker = false;
                 ticker.classList.remove('expired');
                 const left = Math.max(0, max - used);
                 countLabel.innerHTML = left === 1

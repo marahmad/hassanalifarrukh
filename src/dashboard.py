@@ -181,7 +181,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 plan_label = "FREE TRIAL"
                 plan_style = "#a1a1aa"
                 used = u.get('trial_questions_used', 0) or 0
-                bonus_q = int(u.get('bonus_trial_questions') or 0)
+                bonus_q = max(0, int(u.get('bonus_trial_questions') or 0))
                 trial_cap = FREE_TRIAL_QUESTIONS + bonus_q
                 bonus_pill = (
                     f""" <span class="status-pill" style="color: #38bdf8; background: rgba(56, 189, 248, 0.12);">+{bonus_q} bonus</span>"""
@@ -189,13 +189,14 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     else ""
                 )
                 if used >= trial_cap:
-                    status_html = f"""<span class="status-pill" style="color: #f87171; background: rgba(248, 113, 113, 0.1);">PAYWALLED ({used}/{trial_cap})</span>{bonus_pill}"""
+                    status_html = f"""<span class="status-pill" style="color: #f87171; background: rgba(248, 113, 113, 0.12);">LIMIT REACHED ({used}/{trial_cap})</span>{bonus_pill}"""
                 else:
                     status_html = f"""<span class="status-pill" style="color: #fbbf24; background: rgba(251, 191, 36, 0.1);">TRIAL ({used}/{trial_cap})</span>{bonus_pill}"""
                 expiry_fmt = '<span style="color: #71717a;">Free Trial</span>'
 
             user_cell, activate_target, _ = _format_user_cell(u)
             raw_uid = str(u.get("phone_number") or "")
+            limit_tag = "limit reached paywalled" if (not has_sub and (u.get("trial_questions_used", 0) or 0) >= (FREE_TRIAL_QUESTIONS + max(0, int(u.get("bonus_trial_questions") or 0)))) else ""
             search_blob = " ".join(
                 str(p or "")
                 for p in (
@@ -205,6 +206,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     raw_uid,
                     u.get("referral_code"),
                     plan_label,
+                    limit_tag,
                 )
             ).lower()
             chats_btn = (
@@ -2026,7 +2028,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     </div>
                     <div class="card-subtext">
                         <span>Plans: <strong style="color:#ffffff;">PKR {STARTER_PRICE_PKR:,}/7d · PKR {MONTHLY_PRICE_PKR:,}/mo</strong></span>
-                        <span>Paywalled: <strong style="color:#ffffff;">{metrics['paywalled_trials']}</strong></span>
+                        <span>Limit Reached: <strong style="color:#f87171;">{metrics['paywalled_trials']}</strong></span>
                     </div>
                 </div>
 
@@ -2079,11 +2081,11 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     </div>
                     <div class="stat-item">
                         <span class="stat-number" id="stat-active-trials">{metrics['active_trials']}</span>
-                        <span class="stat-label">Active Free Trials {info_badge(f"Unsubscribed users with remaining free questions (base {FREE_TRIAL_QUESTIONS} + any earned bonus).")}</span>
+                        <span class="stat-label">Active Free Trials {info_badge(f"Unsubscribed users with remaining free questions (limit {FREE_TRIAL_QUESTIONS} + any earned bonus).")}</span>
                     </div>
                     <div class="stat-item">
                         <span class="stat-number" id="stat-paywalled-trials">{metrics['paywalled_trials']}</span>
-                        <span class="stat-label">Paywalled Trials {info_badge(f"Unsubscribed users who have used all of their free + bonus questions.")}</span>
+                        <span class="stat-label">Limit Reached ({FREE_TRIAL_QUESTIONS}+ msgs) {info_badge(f"Unsubscribed users who reached their {FREE_TRIAL_QUESTIONS}-message (+ bonus) limit and will see the 300 Rs upgrade prompt on their next message.")}</span>
                     </div>
                     <div class="stat-item">
                         <span class="stat-number" id="stat-feedback-pct">{feedback_stat_value}</span>
@@ -2101,7 +2103,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 <div class="table-card-header">
                     <div>
                         <h3>Payment Requests (TRX)</h3>
-                        {info_badge(f"Incoming PKR {MONTHLY_PRICE_PKR:,}/mo transactions submitted via EasyPaisa, Allied Bank, or Raast. Click 'Approve & Activate' to grant Full Access.")}
+                        {info_badge(f"Incoming {STARTER_PRICE_PKR:,} Rs ({STARTER_DAYS}d) and PKR {MONTHLY_PRICE_PKR:,} (30d) transactions submitted via EasyPaisa, Allied Bank, or Raast.")}
                     </div>
                     <span class="code-pill" id="badge-pending-payments">{metrics['pending_payments']} Pending</span>
                 </div>
@@ -2446,6 +2448,8 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 if ((c.contact_phone || '').toLowerCase().includes(q)) return true;
                 if ((c.user_id || '').toLowerCase().includes(q)) return true;
                 if ((c.tier || '').toLowerCase().includes(q)) return true;
+                const maxSearchTrial = Math.max({FREE_TRIAL_QUESTIONS}, Number(c.max_free_trial) || ({FREE_TRIAL_QUESTIONS} + Math.max(0, c.bonus_trial_questions || 0)));
+                if (!c.is_subscribed && (c.trial_questions_used || 0) >= maxSearchTrial && ('limit reached paywalled'.includes(q))) return true;
                 return (c.messages || []).some(m => (m.content || '').toLowerCase().includes(q));
             }});
 
@@ -2462,14 +2466,16 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             listEl.innerHTML = filtered.map(c => {{
                 const activeCls = c.user_id === selectedConversationId ? ' active' : '';
                 const contact = c.email || c.contact_phone || c.user_id;
-                const maxTrial = c.max_free_trial || ({FREE_TRIAL_QUESTIONS} + (c.bonus_trial_questions || 0));
+                const maxTrial = Math.max({FREE_TRIAL_QUESTIONS}, Number(c.max_free_trial) || ({FREE_TRIAL_QUESTIONS} + Math.max(0, c.bonus_trial_questions || 0)));
+                const usedTrial = c.trial_questions_used || 0;
+                const isLimitReached = !c.is_subscribed && (c.limit_reached || usedTrial >= maxTrial);
                 const badge = c.is_subscribed
                     ? (c.tier === 'starter'
                         ? '<span class="status-pill" style="color:#38bdf8;background:rgba(56,189,248,0.12);font-size:10px;padding:2px 6px;">{STARTER_DAYS}D STARTER</span>'
                         : '<span class="status-pill" style="color:#34d399;background:rgba(52,211,153,0.1);font-size:10px;padding:2px 6px;">FULL ACCESS</span>')
-                    : (c.trial_questions_used >= maxTrial
-                        ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.1);font-size:10px;padding:2px 6px;">PAYWALLED</span>'
-                        : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;">TRIAL ' + (c.trial_questions_used || 0) + '/' + maxTrial + '</span>');
+                    : (isLimitReached
+                        ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.12);font-size:10px;padding:2px 6px;">LIMIT ' + usedTrial + '/' + maxTrial + '</span>'
+                        : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;">TRIAL ' + usedTrial + '/' + maxTrial + '</span>');
                 return '<button type="button" class="chat-user-item' + activeCls + '" data-uid="' + escapeHtml(c.user_id) + '" onclick="selectConversation(this.dataset.uid)">'
                     + '<div class="chat-user-row"><span class="chat-user-name">' + escapeHtml(c.name || 'User') + '</span>' + badge + '</div>'
                     + '<div class="chat-user-row"><span class="chat-user-meta">' + escapeHtml(contact) + '</span><span class="chat-user-meta">' + (c.user_message_count || 0) + ' Qs</span></div>'
@@ -2516,12 +2522,16 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             const contactParts = [conv.email, conv.contact_phone].filter(Boolean);
             const subtitle = contactParts.length ? contactParts.join(' · ') : conv.user_id;
             const activateTarget = conv.contact_phone || conv.email || conv.user_id;
-            const maxConvTrial = conv.max_free_trial || ({FREE_TRIAL_QUESTIONS} + (conv.bonus_trial_questions || 0));
+            const maxConvTrial = Math.max({FREE_TRIAL_QUESTIONS}, Number(conv.max_free_trial) || ({FREE_TRIAL_QUESTIONS} + Math.max(0, conv.bonus_trial_questions || 0)));
+            const convUsedTrial = conv.trial_questions_used || 0;
+            const convLimitReached = !conv.is_subscribed && (conv.limit_reached || convUsedTrial >= maxConvTrial);
             const headerPlanBadge = conv.is_subscribed
                 ? (conv.tier === 'starter'
                     ? '<span class="status-pill" style="color:#38bdf8;background:rgba(56,189,248,0.12);font-size:10px;padding:2px 6px;margin-left:6px;">⚡ {STARTER_DAYS}D STARTER</span>'
                     : '<span class="status-pill" style="color:#34d399;background:rgba(52,211,153,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">👑 FULL ACCESS</span>')
-                : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">TRIAL ' + (conv.trial_questions_used || 0) + '/' + maxConvTrial + '</span>';
+                : (convLimitReached
+                    ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.12);font-size:10px;padding:2px 6px;margin-left:6px;">LIMIT REACHED (' + convUsedTrial + '/' + maxConvTrial + ')</span>'
+                    : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">TRIAL ' + convUsedTrial + '/' + maxConvTrial + '</span>');
 
             headerEl.innerHTML =
                 '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'

@@ -1208,11 +1208,12 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertTrue(server._should_refresh_memory(4))
         self.assertTrue(server._should_refresh_memory(7))
 
-        # 5. Home page renders gender-neutral bilingual chips & italic formatter
+        # 5. Home page renders gender-neutral bilingual chips, clean ChatGPT paywall card & no premature trial-exhausted box
         r_home = self.client.get("/")
         self.assertIn("Confidence &amp; fear of judgment", r_home.text)
         self.assertNotIn("nahi bana pa raha", r_home.text)
-        self.assertIn("_buildTrialExhaustedCardHtml", r_home.text)
+        self.assertIn("_buildPaywallActionHtml", r_home.text)
+        self.assertIn("suppressPostLastTicker", r_home.text)
 
     def test_phase2_pwa_manifest_feedback_and_daily_streak(self):
         from datetime import timezone
@@ -1705,6 +1706,120 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn('id="header-profile-pill"', r_ui.text)
         self.assertIn('class="header-profile-avatar"', r_ui.text)
         self.assertIn('<span class="header-profile-name">Hassan Ali Farrukh</span>', r_ui.text)
+
+    def test_eight_message_limit_reached_across_chat_api_and_dashboard(self):
+        import json as _json
+        from types import SimpleNamespace
+        from src.persona import build_hassan_chat_messages
+
+        # 1. Final free-trial prompt turn does NOT quote subscription prices (lets user stay hooked cleanly)
+        climax_msgs = build_hassan_chat_messages("Mera aakhri sawal", tier="trial", trial_remaining=1)
+        self.assertIn("FINAL FREE TRIAL TURN", climax_msgs[0]["content"])
+        self.assertNotIn("PKR 1,000", climax_msgs[0]["content"])
+
+        # 2. User spends 7 messages -> 8th message still succeeds cleanly WITHOUT paywall card or pitch
+        u = database.get_or_create_google_user("g_limit8", "limit8@example.com", "Limit User")
+        uid = u["phone_number"]
+        self.client.cookies.set(user_auth.USER_SESSION_COOKIE, user_auth.generate_user_session_token(uid))
+        for i in range(7):
+            database.complete_chat_turn(uid, f"Question {i+1}", f"Answer {i+1}", deduct_trial=True)
+
+        can_7, st_7, _ = database.can_user_chat(uid)
+        self.assertTrue(can_7)
+        self.assertEqual(st_7, "free_trial")
+        self.assertFalse(self.client.get("/api/auth/me").json()["user"]["limit_reached"])
+
+        def fake_stream(**kwargs):
+            yield SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content="Eighth solid reply."))])
+
+        fake_client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=fake_stream)))
+        with patch.object(server, "groq_client", fake_client), \
+             patch.object(server, "search_knowledge", return_value=[]), \
+             patch.object(server, "_schedule_memory_update"), \
+             patch.object(server, "notify_paywall_hit"):
+            r_8th = self.client.post("/api/chat/stream", json={"message": "My 8th free question"})
+
+        self.assertEqual(r_8th.status_code, 200)
+        events_8 = [_json.loads(l[5:].strip()) for l in r_8th.text.splitlines() if l.startswith("data:")]
+        done_8 = [e for e in events_8 if e.get("type") == "done"][0]
+        self.assertTrue(done_8["trial_exhausted"])
+        self.assertFalse(bool(done_8.get("paywalled")))
+        self.assertEqual(done_8["reply"], "Eighth solid reply.")
+        self.assertEqual(done_8["user"]["trial_questions_used"], 8)
+        self.assertEqual(done_8["user"]["max_free_trial"], 8)
+        self.assertTrue(done_8["user"]["limit_reached"])
+
+        # 3. ONLY when user sends 9th message does backend emit the clean 1-line 300 Rs statement
+        r_9th = self.client.post("/api/chat/stream", json={"message": "My 9th follow up"})
+        self.assertEqual(r_9th.status_code, 200)
+        events_9 = [_json.loads(l[5:].strip()) for l in r_9th.text.splitlines() if l.startswith("data:")]
+        done_9 = [e for e in events_9 if e.get("type") == "done"][0]
+        self.assertTrue(done_9["paywalled"])
+        self.assertEqual(done_9["reply"], "You've reached your free limit. Get yours at 300 Rs today.")
+        self.assertNotIn("1,000", done_9["reply"])
+
+        # 4. Frontend reflects 8 free messages & Admin Dashboard marks LIMIT REACHED (8/8) everywhere
+        r_home = self.client.get("/")
+        self.assertIn("8 free messages available", r_home.text)
+        self.assertIn("const BASE_FREE_TRIAL = 8;", r_home.text)
+        self.assertIn("maxFreeTrial: BASE_FREE_TRIAL,", r_home.text)
+        self.assertNotIn("5 free messages", r_home.text)
+        self.assertNotIn("__FREE_TRIAL_QUESTIONS__", r_home.text)
+        self.assertNotIn("__PENDING_TRX_GRACE_QUESTIONS__", r_home.text)
+
+        self.assertEqual(
+            self.client.post("/api/admin/login", json={"passkey": config.ADMIN_PASSWORD}).status_code,
+            200,
+        )
+        r_dash = self.client.get("/admin/dashboard")
+        self.assertEqual(r_dash.status_code, 200)
+        self.assertIn("LIMIT REACHED (8/8)", r_dash.text)
+        self.assertIn("Limit Reached (8+ msgs)", r_dash.text)
+        self.assertIn("LIMIT ' + usedTrial + '/' + maxTrial", r_dash.text)
+        self.assertIn("LIMIT REACHED (' + convUsedTrial + '/' + maxConvTrial", r_dash.text)
+
+        convs = database.get_chat_conversations()
+        limit_conv = next(c for c in convs if c["user_id"] == uid)
+        self.assertTrue(limit_conv["limit_reached"])
+        self.assertEqual(limit_conv["trial_questions_used"], 8)
+        self.assertEqual(limit_conv["max_free_trial"], 8)
+
+    def test_minimum_eight_floor_and_env_upgrade_preserves_higher_limits(self):
+        from pathlib import Path
+        import tempfile
+        from tools.ensure_env_defaults import upgrade_env_file
+
+        # 1. Per-user trial limit is never < 8 and preserves bonuses > 8
+        self.assertEqual(database.get_user_trial_limit({"bonus_trial_questions": 0}), 8)
+        self.assertEqual(database.get_user_trial_limit({"bonus_trial_questions": None}), 8)
+        self.assertEqual(database.get_user_trial_limit({"bonus_trial_questions": -5}), 8)
+        self.assertEqual(database.get_user_trial_limit({"bonus_trial_questions": 3}), 11)
+        self.assertEqual(database.get_user_trial_limit({"bonus_trial_questions": 7}), 15)
+
+        # 2. Deploy env helper upgrades legacy 5 (including CRLF/comments) to 8, preserves > 8
+        with tempfile.TemporaryDirectory() as td:
+            p_old = Path(td) / ".env.old"
+            p_old.write_bytes(b"FOO=1\r\nFREE_TRIAL_QUESTIONS = 5 # legacy\r\nBAR=2\r\n")
+            changed, val = upgrade_env_file(p_old)
+            self.assertTrue(changed)
+            self.assertEqual(val, 8)
+            self.assertIn("FREE_TRIAL_QUESTIONS = 8 # legacy", p_old.read_text(encoding="utf-8"))
+
+            p_high = Path(td) / ".env.high"
+            p_high.write_text("FREE_TRIAL_QUESTIONS=12\n", encoding="utf-8")
+            changed_h, val_h = upgrade_env_file(p_high)
+            self.assertFalse(changed_h)
+            self.assertEqual(val_h, 12)
+            self.assertEqual(p_high.read_text(encoding="utf-8"), "FREE_TRIAL_QUESTIONS=12\n")
+
+        # 3. Frontend template contains zero hardcoded 5 or 8 free-message strings
+        raw_tpl = (Path(server.__file__).resolve().parent / "templates" / "chat.html").read_text(encoding="utf-8")
+        self.assertNotIn("5 free messages", raw_tpl)
+        self.assertNotIn("8 free messages", raw_tpl)
+        self.assertNotIn("5 Free Messages", raw_tpl)
+        self.assertNotIn("8 Free Messages", raw_tpl)
+        self.assertIn("const BASE_FREE_TRIAL = __FREE_TRIAL_QUESTIONS__;", raw_tpl)
+        self.assertIn("+__PENDING_TRX_GRACE_QUESTIONS__ instant messages while verifying", raw_tpl)
 
 
 if __name__ == "__main__":

@@ -49,7 +49,11 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
 EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip() or (f"Hassan AI <{SMTP_USER}>" if SMTP_USER else "Hassan AI <noreply@hassanalifarrukh.store>")
 
 # Business Settings (7-Day Starter Pass + 30-Day Full Access Monthly Plan)
-FREE_TRIAL_QUESTIONS = int(os.getenv("FREE_TRIAL_QUESTIONS", "8"))
+MIN_FREE_TRIAL_QUESTIONS = 8
+FREE_TRIAL_QUESTIONS = max(
+    MIN_FREE_TRIAL_QUESTIONS,
+    int(os.getenv("FREE_TRIAL_QUESTIONS", str(MIN_FREE_TRIAL_QUESTIONS))),
+)
 SIGNUP_REFERRAL_BONUS_QUESTIONS = int(os.getenv("SIGNUP_REFERRAL_BONUS_QUESTIONS", "3"))
 MAX_REFERRAL_BONUS_QUESTIONS = int(os.getenv("MAX_REFERRAL_BONUS_QUESTIONS", "15"))
 PENDING_TRX_GRACE_QUESTIONS = int(os.getenv("PENDING_TRX_GRACE_QUESTIONS", "2"))

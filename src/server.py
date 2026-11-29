@@ -512,6 +512,7 @@ def _public_user_payload(user: dict, streak: dict | None = None) -> dict:
         "trial_questions_used": user.get("trial_questions_used") or 0,
         "bonus_trial_questions": int(user.get("bonus_trial_questions") or 0),
         "max_free_trial": get_user_trial_limit(user),
+        "limit_reached": (not is_sub) and ((user.get("trial_questions_used") or 0) >= get_user_trial_limit(user)),
         "memory_summary": (user.get("memory_summary") or "").strip()[:240],
         "referral_code": user.get("referral_code") or "",
         "referral_count": user.get("referral_count") or 0,
@@ -1532,10 +1533,14 @@ async def api_admin_insights(request: Request):
         u_msgs = [m["content"].strip()[:200] for m in (c.get("messages") or []) if m.get("role") == "user" and (m.get("content") or "").strip()]
         if not u_msgs:
             continue
+        used_q = int(c.get("trial_questions_used") or 0)
+        max_q = int(c.get("max_free_trial") or FREE_TRIAL_QUESTIONS)
         if c.get("is_subscribed"):
             status_tag = "7D-STARTER" if c.get("tier") == "starter" else "MONTHLY-PRO"
+        elif used_q >= max_q:
+            status_tag = f"LIMIT-REACHED({used_q}/{max_q})"
         else:
-            status_tag = f"TRIAL({c.get('trial_questions_used', 0)}/{c.get('max_free_trial', 5)})"
+            status_tag = f"TRIAL({used_q}/{max_q})"
         user_samples.append(f"- [{status_tag}] " + " | ".join(u_msgs[-4:]))
 
     if not user_samples:
@@ -2011,7 +2016,6 @@ async def receive_whatsapp(request: Request):
                     ai_reply += f"\n\n_(Free Trial: {remaining} question{'s' if remaining != 1 else ''} remaining)_"
             else:
                 notify_paywall_hit(u_info, user_text)
-                ai_reply += f"\n\n_(You have used your last free question. Subscribe for PKR {MONTHLY_PRICE_PKR:,}/month for unlimited access, or invite a friend for +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages.)_"
 
         elif status == "subscribed" and u_info.get("total_queries", 0) > 0 and u_info.get("total_queries", 0) % 10 == 0:
             stats = get_referral_stats(sender_phone)
@@ -2303,14 +2307,12 @@ async def process_chat(request: Request):
     if status == "free_trial":
         remaining = get_user_trial_limit(u_info) - (u_info.get("trial_questions_used") or 0)
         if remaining > 0:
-            # Append inline trial counter ONLY on WhatsApp bridge (web UI already displays the top progress bar)
+            # Append inline trial counter ONLY on WhatsApp bridge (web UI already displays the top caption)
             if is_bridge and deduct_trial:
                 ai_reply += f"\n\n_(Free Trial: {remaining} question{'s' if remaining != 1 else ''} remaining)_"
         else:
             trial_exhausted = True
             notify_paywall_hit(u_info, user_text)
-            if is_bridge:
-                ai_reply += f"\n\n_(You have used your last free question. Get yours at {STARTER_PRICE_PKR:,} Rs today, or invite a friend for +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages.)_"
 
     elif status == "subscribed" and u_info.get("total_queries", 0) > 0 and u_info.get("total_queries", 0) % 10 == 0:
         stats = get_referral_stats(sender_id)

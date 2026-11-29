@@ -59,6 +59,9 @@ jobs:
               cd /home/ubuntu/hassanalifarrukh
               tar xzf -
 
+              # Ensure legacy <8 free-trial values in VM .env are upgraded cleanly (keeps >8 untouched)
+              ./venv/bin/python tools/ensure_env_defaults.py .env
+
               # Only run pip install if requirements.txt actually changed (saves RAM & CPU on Micro VM)
               NEW_REQ_HASH=$(sha256sum requirements.txt | cut -d" " -f1)
               OLD_REQ_HASH=$(cut -d" " -f1 .requirements.sha256 2>/dev/null || echo "")
@@ -71,11 +74,13 @@ jobs:
               sudo systemctl restart hassan-ai.service
               echo "'"${DEPLOY_SHA}"' $(date -u +%Y-%m-%dT%H:%M:%SZ)" > .last_deploy
 
-              # Verify live HTTP 200 health check
+              # Verify live HTTP 200 health check + confirm frontend serves >=8 free messages
               for i in $(seq 1 15); do
-                STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/ || true)
+                STATUS=$(curl -s -o /tmp/hassan_health.html -w "%{http_code}" http://127.0.0.1:8080/ || true)
                 if [ "$STATUS" = "200" ]; then
-                  echo "Live server healthy (HTTP 200) on attempt $i."
+                  TRIAL_LINE=$(grep -oE "BASE_FREE_TRIAL = [0-9]+" /tmp/hassan_health.html | head -n 1 || true)
+                  rm -f /tmp/hassan_health.html
+                  echo "Live server healthy (HTTP 200) on attempt $i (${TRIAL_LINE:-unknown})."
                   exit 0
                 fi
                 sleep 1

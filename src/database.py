@@ -1018,15 +1018,16 @@ def get_system_metrics() -> dict:
         starter_subscribers = db.fetchone()["count"]
         monthly_subscribers = max(0, active_subscribers - starter_subscribers)
 
-        # 3. Trials (accounting for referral bonus_trial_questions)
+        # 3. Trials (accounting for non-negative bonus_trial_questions)
+        max_fn = "GREATEST" if db.is_pg else "MAX"
         db.execute(
-            "SELECT COUNT(*) AS count FROM users WHERE (subscription_expiry IS NULL OR subscription_expiry <= ?) AND trial_questions_used < (? + COALESCE(bonus_trial_questions, 0))",
+            f"SELECT COUNT(*) AS count FROM users WHERE (subscription_expiry IS NULL OR subscription_expiry <= ?) AND trial_questions_used < (? + {max_fn}(0, COALESCE(bonus_trial_questions, 0)))",
             (now_ts, FREE_TRIAL_QUESTIONS),
         )
         active_trials = db.fetchone()["count"]
 
         db.execute(
-            "SELECT COUNT(*) AS count FROM users WHERE (subscription_expiry IS NULL OR subscription_expiry <= ?) AND trial_questions_used >= (? + COALESCE(bonus_trial_questions, 0))",
+            f"SELECT COUNT(*) AS count FROM users WHERE (subscription_expiry IS NULL OR subscription_expiry <= ?) AND trial_questions_used >= (? + {max_fn}(0, COALESCE(bonus_trial_questions, 0)))",
             (now_ts, FREE_TRIAL_QUESTIONS),
         )
         paywalled_trials = db.fetchone()["count"]
@@ -1637,6 +1638,7 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
                         "trial_questions_used": u.get("trial_questions_used", 0) or 0,
                         "bonus_trial_questions": u.get("bonus_trial_questions", 0) or 0,
                         "max_free_trial": get_user_trial_limit(u),
+                        "limit_reached": (not is_sub) and ((u.get("trial_questions_used", 0) or 0) >= get_user_trial_limit(u)),
                         "total_queries": u.get("total_queries", 0) or 0,
                         "memory_summary": (u.get("memory_summary") or "").strip(),
                         "message_count": len(all_msgs),
