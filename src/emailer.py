@@ -98,7 +98,7 @@ def _wrap_card_html(title: str, intro: str, highlight_box: str, cta_label: str, 
 <html>
 <body style="margin:0;padding:24px;background:#0b0b0d;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#ffffff;">
   <div style="max-width:520px;margin:0 auto;background:#141416;border:1px solid #27272a;border-radius:16px;padding:28px;">
-    <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#22c55e;text-transform:uppercase;margin-bottom:8px;">Hassan AI • Unofficial AI Mentor</div>
+    <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:#22c55e;text-transform:uppercase;margin-bottom:8px;">Hassan AI • Digital Mentor</div>
     <h2 style="margin:0 0 12px 0;font-size:21px;color:#ffffff;">{title}</h2>
     <p style="margin:0 0 18px 0;font-size:14.5px;line-height:1.6;color:#d4d4d8;">{intro}</p>
     <div style="background:#18181b;border:1px solid #22c55e44;border-radius:12px;padding:16px;margin-bottom:22px;font-size:14px;line-height:1.55;color:#f4f4f5;">

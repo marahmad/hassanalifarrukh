@@ -48,15 +48,17 @@ SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
 EMAIL_FROM = os.getenv("EMAIL_FROM", "").strip() or (f"Hassan AI <{SMTP_USER}>" if SMTP_USER else "Hassan AI <noreply@hassanalifarrukh.store>")
 
-# Business Settings (Single All-Access Monthly Plan)
+# Business Settings (7-Day Starter Pass + 30-Day Full Access Monthly Plan)
 FREE_TRIAL_QUESTIONS = int(os.getenv("FREE_TRIAL_QUESTIONS", "5"))
 SIGNUP_REFERRAL_BONUS_QUESTIONS = int(os.getenv("SIGNUP_REFERRAL_BONUS_QUESTIONS", "3"))
 MAX_REFERRAL_BONUS_QUESTIONS = int(os.getenv("MAX_REFERRAL_BONUS_QUESTIONS", "15"))
 PENDING_TRX_GRACE_QUESTIONS = int(os.getenv("PENDING_TRX_GRACE_QUESTIONS", "2"))
 CHAT_HISTORY_CONTEXT_MESSAGES = int(os.getenv("CHAT_HISTORY_CONTEXT_MESSAGES", "20"))
 CHAT_HISTORY_UI_LIMIT = int(os.getenv("CHAT_HISTORY_UI_LIMIT", "40"))
+STARTER_PRICE_PKR = int(os.getenv("STARTER_SUBSCRIPTION_PKR", "300"))
+STARTER_DAYS = int(os.getenv("STARTER_SUBSCRIPTION_DAYS", "7"))
 MONTHLY_PRICE_PKR = int(os.getenv("MONTHLY_SUBSCRIPTION_PKR", "1000"))
-# Backwards-compatible aliases (all paid access is unified at MONTHLY_PRICE_PKR)
+# Backwards-compatible aliases
 BASIC_PRICE_PKR = MONTHLY_PRICE_PKR
 PRO_PRICE_PKR = MONTHLY_PRICE_PKR
 ADMIN_PHONE = os.getenv("ADMIN_PHONE_NUMBER", "")

@@ -21,6 +21,7 @@ from src.alerts import (
     answer_telegram_callback,
     edit_telegram_message,
     is_telegram_alerts_enabled,
+    notify_consultation_lead,
     notify_new_signup,
     notify_payment_submitted,
     notify_paywall_hit,
@@ -47,6 +48,8 @@ from src.config import (
     RAAST_ID,
     RAAST_ID_NUMBER,
     SIGNUP_REFERRAL_BONUS_QUESTIONS,
+    STARTER_DAYS,
+    STARTER_PRICE_PKR,
     TELEGRAM_CHAT_ID,
     TELEGRAM_WEBHOOK_SECRET,
     VERIFY_TOKEN,
@@ -81,6 +84,7 @@ from src.database import (
     link_phone_to_user,
     mark_welcome_sent,
     record_chat_feedback,
+    record_coaching_lead,
     record_user_query,
     reject_payment_by_trx,
     save_chat_message,
@@ -93,7 +97,7 @@ from src.emailer import (
     notify_user_bonus_email,
 )
 from src.knowledge_base import build_rag_search_query, search_knowledge
-from src.persona import build_hassan_chat_messages, build_hassan_prompt
+from src.persona import _detect_single_text_language, build_hassan_chat_messages, build_hassan_prompt
 from src.phone_utils import (
     format_pk_phone_display,
     is_canonical_pk_phone,
@@ -130,8 +134,8 @@ PENDING_REF_COOKIE = "pending_ref"
 
 GROQ_FALLBACK_MODELS = [
     ("openai/gpt-oss-120b", True),
-    ("openai/gpt-oss-20b", True),
     ("qwen/qwen3.8-27b", False),
+    ("openai/gpt-oss-20b", True),
 ]
 
 GROQ_WHISPER_MODELS = [
@@ -139,9 +143,9 @@ GROQ_WHISPER_MODELS = [
     "whisper-large-v3",
 ]
 
-# Non-reasoning fast model first so hidden thinking tokens never starve compact memory cards
+# Active fast non-reasoning model first so memory cards succeed on 1st attempt without dead-model failover
 GROQ_MEMORY_MODELS = [
-    ("llama-3.1-8b-instant", False),
+    ("qwen/qwen3.8-27b", False),
     ("openai/gpt-oss-20b", True),
 ]
 
@@ -245,7 +249,7 @@ def _schedule_memory_update(
                     kwargs["max_tokens"] = kwargs.pop("max_completion_tokens")
                     resp = groq_client.chat.completions.create(**kwargs)
 
-                summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip())
+                summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip(), strip_lists=False)
                 low = summary.lower().strip(".! ")
                 if low in ("", "none", "n/a", "(none yet)", "no personal facts", "no facts yet"):
                     return
@@ -286,13 +290,45 @@ def _stream_ai_reply(messages: list[dict], status: str):
                 kwargs["max_tokens"] = kwargs.pop("max_completion_tokens")
                 stream = groq_client.chat.completions.create(**kwargs)
 
+            think_buf = ""
+            checking_think = True
+            in_think = False
             for chunk in stream:
                 if not getattr(chunk, "choices", None):
                     continue
                 delta = getattr(chunk.choices[0].delta, "content", None)
-                if delta:
-                    emitted_any = True
-                    yield delta
+                if not delta:
+                    continue
+                if checking_think:
+                    think_buf += delta
+                    stripped_buf = think_buf.lstrip()
+                    if not stripped_buf:
+                        continue
+                    if "<think>".startswith(stripped_buf.lower()) and len(stripped_buf) < 7:
+                        continue
+                    if stripped_buf.lower().startswith("<think>"):
+                        checking_think = False
+                        in_think = True
+                    else:
+                        checking_think = False
+                        emitted_any = True
+                        yield think_buf
+                        think_buf = ""
+                        continue
+                if in_think:
+                    if delta not in think_buf:
+                        think_buf += delta
+                    end_idx = think_buf.lower().find("</think>")
+                    if end_idx != -1:
+                        in_think = False
+                        after = think_buf[end_idx + 8:].lstrip()
+                        think_buf = ""
+                        if after:
+                            emitted_any = True
+                            yield after
+                    continue
+                emitted_any = True
+                yield delta
             if emitted_any:
                 return
         except Exception as e:
@@ -336,13 +372,76 @@ def _format_pkt_ymd(dt: datetime) -> str:
     return aware.astimezone(PKT_TZ).strftime("%Y-%m-%d")
 
 
-def _sanitize_ai_reply(text: str) -> str:
-    """Strips accidental markdown bolding, heading hashes, or speaker labels so replies read like natural chat."""
+_ROMAN_URDU_FIXUPS = (
+    (re.compile(r"\btere\s+ko\b", re.IGNORECASE), "tumhein"),
+    (re.compile(r"\btujhpe\b", re.IGNORECASE), "tum pe"),
+    (re.compile(r"\btujhe\b", re.IGNORECASE), "tumhein"),
+    (re.compile(r"\btere\b", re.IGNORECASE), "tumhare"),
+    (re.compile(r"\bteri\b", re.IGNORECASE), "tumhari"),
+    (re.compile(r"\btera\b", re.IGNORECASE), "tumhara"),
+    (re.compile(r"\btu\b", re.IGNORECASE), "tum"),
+    (re.compile(r"\bkar\s+le\b", re.IGNORECASE), "kar lo"),
+    (re.compile(r"\bdekh\s+le\b", re.IGNORECASE), "dekh lo"),
+    (re.compile(r"\bsamajh\s+le\b", re.IGNORECASE), "samajh lo"),
+    (re.compile(r"\bpuch\s+le\b", re.IGNORECASE), "puch lo"),
+    (re.compile(r"\brakh\s+le\b", re.IGNORECASE), "rakh lo"),
+    (re.compile(r"\blikh\s+le\b", re.IGNORECASE), "likh lo"),
+    (re.compile(r"\bsoch\s+le\b", re.IGNORECASE), "soch lo"),
+    (re.compile(r"\bsun\s+le\b", re.IGNORECASE), "sun lo"),
+    (re.compile(r"\bbana\s+lega\b", re.IGNORECASE), "bana loge"),
+    (re.compile(r"\bkar\s+lega\b", re.IGNORECASE), "kar loge"),
+    (re.compile(r"\bbhej\s+de\b", re.IGNORECASE), "bhej do"),
+    (re.compile(r"\bpriority\s+de\b", re.IGNORECASE), "priority do"),
+    (re.compile(r"\bkhayal\s+rakh\b", re.IGNORECASE), "khayal rakho"),
+    (re.compile(r"\byaad\s+rakh\b", re.IGNORECASE), "yaad rakho"),
+    (re.compile(r"\bna\s+kar\b", re.IGNORECASE), "na karo"),
+    (re.compile(r"\bmat\s+kar\b", re.IGNORECASE), "mat karo"),
+    (re.compile(r"\bab\s+bata\b", re.IGNORECASE), "ab batao"),
+    (re.compile(r"\bbigad\b", re.IGNORECASE), "bigar"),
+    (re.compile(r"\bpadhai\b", re.IGNORECASE), "parhai"),
+    (re.compile(r"\bpadhna\b", re.IGNORECASE), "parhna"),
+    (re.compile(r"\bpadhne\b", re.IGNORECASE), "parhne"),
+    (re.compile(r"\bpadho\b", re.IGNORECASE), "parho"),
+    (re.compile(r"\bpadh\b", re.IGNORECASE), "parh"),
+    (re.compile(r"\bdikkat\b", re.IGNORECASE), "masla"),
+    (re.compile(r"\bturant\b", re.IGNORECASE), "foran"),
+    (re.compile(r"\bdhyan\b", re.IGNORECASE), "khayal"),
+    (re.compile(r"\bsadharan\b", re.IGNORECASE), "seedha"),
+    (re.compile(r"\bnishchit\b", re.IGNORECASE), "pakka"),
+    (re.compile(r"\bbada\b", re.IGNORECASE), "bara"),
+    (re.compile(r"\bbadi\b", re.IGNORECASE), "bari"),
+    (re.compile(r"\bbade\b", re.IGNORECASE), "baray"),
+    (re.compile(r"\bchhoda\b", re.IGNORECASE), "chhora"),
+    (re.compile(r"\bchhodna\b", re.IGNORECASE), "chhorna"),
+    (re.compile(r"\bchhod\b", re.IGNORECASE), "chhor"),
+)
+
+
+def _match_case_replace(match: re.Match, replacement: str) -> str:
+    src = match.group(0)
+    if src and src[0].isupper():
+        return replacement[0].upper() + replacement[1:]
+    return replacement
+
+
+def _sanitize_ai_reply(text: str, strip_lists: bool = True) -> str:
+    """
+    Strips accidental <think> blocks, markdown bolding, heading hashes, bullet/numbered lists,
+    and normalizes leaked rough 'tu/tera' pronouns & Hindi spellings in Roman Urdu replies.
+    """
     if not text:
         return text
-    cleaned = re.sub(r"^\s*(?:Hassan(?:\s+Ali\s+Farrukh)?(?:\s+AI)?|Assistant)\s*:\s*", "", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<think>[\s\S]*$", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"^\s*(?:Hassan(?:\s+Ali\s+Farrukh)?(?:\s+AI)?|Assistant)\s*:\s*", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", cleaned)
     cleaned = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", cleaned)
+    if strip_lists:
+        cleaned = re.sub(r"(?m)^\s*[-*•]\s+", "", cleaned)
+        cleaned = re.sub(r"(?m)^\s*\d+[.)]\s+", "", cleaned)
+    if _detect_single_text_language(cleaned) == "roman_urdu":
+        for pat, repl in _ROMAN_URDU_FIXUPS:
+            cleaned = pat.sub(lambda m, r=repl: _match_case_replace(m, r), cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
 
@@ -406,11 +505,14 @@ def _public_user_payload(user: dict, streak: dict | None = None) -> dict:
         "display_phone": format_pk_phone_display(contact_phone) if contact_phone else "",
         "tier": "pro" if is_sub else "trial",
         "is_subscribed": is_sub,
+        "starter_price_pkr": STARTER_PRICE_PKR,
+        "starter_days": STARTER_DAYS,
         "monthly_price_pkr": MONTHLY_PRICE_PKR,
         "subscription_expiry": user.get("subscription_expiry"),
         "trial_questions_used": user.get("trial_questions_used") or 0,
         "bonus_trial_questions": int(user.get("bonus_trial_questions") or 0),
         "max_free_trial": get_user_trial_limit(user),
+        "memory_summary": (user.get("memory_summary") or "").strip()[:240],
         "referral_code": user.get("referral_code") or "",
         "referral_count": user.get("referral_count") or 0,
         "current_streak": int(st.get("current_streak") or 0),
@@ -501,13 +603,12 @@ def _is_google_oauth_enabled() -> bool:
 
 PAYWALL_TEXT = f"""Your free questions are up! 🎯
 
-Unlock **Full Access — PKR {MONTHLY_PRICE_PKR:,}/month**:
-• Unlimited AI mentorship chats
-• Full knowledge archive & deep step-by-step answers
-• Refer 1 friend → +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages instantly (3 paid friends = 1 month FREE)
+Choose your pass to continue unlimited mentorship:
+• ⚡ **{STARTER_DAYS}-Day Starter Pass — PKR {STARTER_PRICE_PKR:,}** (7 days unlimited chats & voice notes)
+• 👑 **Full Access — PKR {MONTHLY_PRICE_PKR:,}/month** (30 days unlimited mentorship & accountability)
 
 ━━━━━━━━━━━━━━━━
-Send PKR {MONTHLY_PRICE_PKR:,} to:
+Send PKR {STARTER_PRICE_PKR:,} ({STARTER_DAYS}-Day Starter) or PKR {MONTHLY_PRICE_PKR:,} (30-Day Full Access) to:
 • EasyPaisa: {EASYPAISA}
 • Allied Bank: {ALLIED_BANK}
 • Raast: {RAAST_ID}
@@ -578,8 +679,8 @@ def parse_activate_args(parts: list[str]) -> tuple[str | None, str, int, str]:
 
 def parse_trx_text(text: str) -> tuple[str, str, str]:
     """
-    Extracts TRX ID and optional friend referral code (e.g. HASSAN-XXXX).
-    All subscriptions use the unified PKR 1,000/mo Full Access plan (`pro`).
+    Extracts TRX ID, selected plan ('starter' for 7-day PKR 300 pass, 'pro' for 30-day PKR 1,000 pass),
+    and optional friend referral code (e.g. HASSAN-XXXX).
     """
     cleaned = text.replace("TRX ID:", " ").replace("TRX:", " ").replace("TRX", " ")
     tokens = cleaned.split()
@@ -590,8 +691,10 @@ def parse_trx_text(text: str) -> tuple[str, str, str]:
     for tok in tokens[1:]:
         t_clean = tok.strip()
         t_upper = t_clean.upper()
-        if t_upper in ["BASIC", "PRO", "FULL", "MONTHLY"]:
-            continue
+        if t_upper in ["STARTER", "WEEKLY", "7D"]:
+            plan = "starter"
+        elif t_upper in ["BASIC", "PRO", "FULL", "MONTHLY", "30D"]:
+            plan = "pro"
         elif t_upper.startswith("REF:") or t_upper.startswith("CODE:"):
             referral_code = t_upper.split(":")[-1].strip()
         elif t_upper.startswith("HASSAN-"):
@@ -600,8 +703,25 @@ def parse_trx_text(text: str) -> tuple[str, str, str]:
     return trx_id, plan, referral_code
 
 
-_VALID_TRX_SECOND_TOKENS = frozenset({"BASIC", "PRO", "FULL", "MONTHLY"})
+_VALID_TRX_SECOND_TOKENS = frozenset({"BASIC", "PRO", "FULL", "MONTHLY", "STARTER", "WEEKLY", "7D", "30D"})
 _YEAR_RANGE_RE = re.compile(r"^(?:19|20)\d{2}\s*[-/–]\s*(?:19|20)\d{2}$")
+
+_CONSULTATION_RE = re.compile(
+    r"\b(?:1\s*(?:to|on|-)\s*1|one\s*(?:to|on|-)\s*one|private\s+(?:session|call|meeting)|"
+    r"personal\s+(?:session|call|consultation)|(?:want|need|book)\s+(?:a\s+)?consultation)\b",
+    re.IGNORECASE,
+)
+
+_META_CAPABILITY_RE = re.compile(
+    r"\b(?:voice\s*notes?|voice\s*msg|send\s+audio|kisky\s+ai|kiska\s+ai|kis\s+ka\s+ai|"
+    r"who\s+are\s+you|are\s+you\s+(?:an?\s+)?ai)\b",
+    re.IGNORECASE,
+)
+
+_SHORT_ACK_PHRASES = frozenset({
+    "ok", "okay", "oky", "okk", "acha", "achha", "theek", "theek hai", "thik hai",
+    "thanks", "thank you", "shukriya", "kaisy ho", "kaise ho", "how are you", "ap kaisy ho",
+})
 
 _GREETING_TOKENS = frozenset({
     "hi", "hii", "hiii", "hey", "heyy", "hello", "helo", "yo", "sup",
@@ -610,6 +730,22 @@ _GREETING_TOKENS = frozenset({
     "alikum", "walekum", "walaikum", "o", "u", "ji",
     "hassan", "hasan", "bhai", "bro", "sir", "janab", "ali", "farrukh",
 })
+
+
+def _is_consultation_inquiry(text: str) -> bool:
+    return bool(_CONSULTATION_RE.search(text or ""))
+
+
+def _maybe_capture_consultation_lead(user: dict | None, sender_id: str, user_text: str) -> None:
+    """Auto-logs 1-on-1 consultation inquiries into coaching_leads and pings admin on Telegram."""
+    if not sender_id or not _is_consultation_inquiry(user_text):
+        return
+    try:
+        is_new, _ = record_coaching_lead(sender_id)
+        if is_new:
+            notify_consultation_lead(user or get_user_by_identifier(sender_id) or {}, user_text)
+    except Exception as e:
+        print(f"[Consultation Lead Warning] {e}")
 
 
 def _is_pure_greeting(text: str) -> bool:
@@ -623,7 +759,6 @@ def _is_pure_greeting(text: str) -> bool:
     tokens = re.findall(r"[a-zA-Z]+", raw.lower())
     if not tokens or len(tokens) > 5:
         return False
-    # Must contain at least one actual greeting word (not just 'sir' or 'hassan')
     core_greetings = {
         "hi", "hii", "hiii", "hey", "heyy", "hello", "helo", "yo", "sup",
         "salam", "salaam", "slam", "aoa", "assalam", "assalamu", "asalam",
@@ -634,19 +769,47 @@ def _is_pure_greeting(text: str) -> bool:
     return all(tok in _GREETING_TOKENS for tok in tokens)
 
 
+def _is_meta_or_ack_turn(text: str) -> bool:
+    """
+    Detects short app-capability / identity / 1-word acknowledgment turns (e.g. 'Can i send voice notes?',
+    'ap kisky ai ho?', 'Kaisy ho', 'oky') so users don't burn precious free-trial credits on meta questions.
+    """
+    raw = (text or "").strip()
+    if not raw or len(raw) > 85:
+        return False
+    norm = re.sub(r"[?.!,]+$", "", raw.lower()).strip()
+    if norm in _SHORT_ACK_PHRASES:
+        return True
+    if _META_CAPABILITY_RE.search(raw) or _is_consultation_inquiry(raw):
+        return True
+    return False
+
+
 def _should_deduct_trial(status: str, user: dict, user_text: str) -> bool:
     """
-    Avoids burning a user's first free-trial credit on a pure greeting ('Hi'/'Salam').
-    Capped to the user's opening exchange (`trial_questions_used == 0` and `total_queries < 2`)
-    so greetings can never be abused for unlimited chatting.
+    Avoids burning free-trial credits on an opening greeting ('Hi'/'Salam') or up to 2 short
+    meta/capability turns ('Can I send voice notes?', 'Kisky AI ho?', 'oky').
+    Strictly capped (`non_deducted < 2`) so free turns can never be farmed for unlimited chatting.
     """
     if status != "free_trial" or not user:
         return True
     used = int(user.get("trial_questions_used") or 0)
     total = int(user.get("total_queries") or 0)
+    non_deducted_so_far = max(0, total - used)
+    if non_deducted_so_far >= 2:
+        return True
     if used == 0 and total < 2 and _is_pure_greeting(user_text):
         return False
+    if _is_meta_or_ack_turn(user_text):
+        return False
     return True
+
+
+def _format_plan_summary(plan_chosen: str) -> tuple[str, int]:
+    """Returns (human_plan_label, default_days) for 'starter' vs 'pro'."""
+    if str(plan_chosen or "").strip().lower() == "starter":
+        return f"{STARTER_DAYS}-Day Starter Pass (PKR {STARTER_PRICE_PKR:,})", STARTER_DAYS
+    return f"Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo)", 30
 
 
 def is_trx_message(text: str, user_status: str = "free_trial") -> bool:
@@ -1051,7 +1214,7 @@ async def apple_touch_icon():
 async def pwa_manifest():
     """Serves PWA Web App Manifest so Android & iOS visitors can install Hassan AI to their Home Screen."""
     manifest = {
-        "name": "Hassan AI — Unofficial AI Mentor",
+        "name": "Hassan AI — Digital Mentor",
         "short_name": "Hassan AI",
         "description": "Direct mindset, career, discipline & life mentor trained on Hassan Ali Farrukh's real reels.",
         "start_url": "/",
@@ -1395,7 +1558,7 @@ async def api_admin_insights(request: Request):
             if supports_effort:
                 kwargs["reasoning_effort"] = "low"
             resp = groq_client.chat.completions.create(**kwargs)
-            txt = _sanitize_ai_reply((resp.choices[0].message.content or "").strip())
+            txt = _sanitize_ai_reply((resp.choices[0].message.content or "").strip(), strip_lists=False)
             if txt:
                 return JSONResponse(
                     {
@@ -1448,7 +1611,8 @@ async def telegram_webhook(request: Request):
         answer_telegram_callback(cb_id, "Unauthorized chat.", show_alert=True)
         return JSONResponse({"status": "error", "message": "Unauthorized chat"}, status_code=403)
 
-    if cb_data.startswith("approve:"):
+    if cb_data.startswith(("approve:", "approve7:")):
+        is_7d = cb_data.startswith("approve7:")
         trx_id = cb_data.split(":", 1)[1].strip()
         pay = get_payment_by_trx(trx_id)
         if not pay:
@@ -1456,10 +1620,13 @@ async def telegram_webhook(request: Request):
             return {"ok": True, "action": "not_found"}
 
         uid = pay["phone_number"]
-        new_exp, tier_act, ref_code, _ = activate_user(uid, days=30, tier="pro")
+        is_starter_plan = is_7d or (str(pay.get("plan_selected") or "").lower() == "starter")
+        act_days = STARTER_DAYS if is_starter_plan else 30
+        act_tier = "starter" if is_starter_plan else "pro"
+        new_exp, tier_act, ref_code, _ = activate_user(uid, days=act_days, tier=act_tier)
         expiry_fmt = _format_pkt_ymd(new_exp)
         user_obj = get_user_by_identifier(uid) or {}
-        notify_user_activated_email(user_obj, days=30, expiry_str=expiry_fmt, referral_code=ref_code)
+        notify_user_activated_email(user_obj, days=act_days, expiry_str=expiry_fmt, referral_code=ref_code)
 
         wa_target = user_obj.get("contact_phone") or (uid if is_canonical_pk_phone(uid) else "")
         if wa_target and WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID:
@@ -1467,17 +1634,18 @@ async def telegram_webhook(request: Request):
             mark_welcome_sent(uid)
 
         who_label = user_obj.get("name") or user_obj.get("email") or uid
+        pass_title = f"Starter Pass Active ({act_days} Days)" if is_starter_plan else f"Full Access Active ({act_days} Days)"
         answer_telegram_callback(cb_id, f"✅ Activated {who_label} until {expiry_fmt}!")
         if msg_id:
             edit_telegram_message(
                 chat_id,
                 msg_id,
-                f"✅ <b>APPROVED — Full Access Active (30 Days)</b>\n\n"
+                f"✅ <b>APPROVED — {pass_title}</b>\n\n"
                 f"👤 <b>User:</b> {who_label}\n"
                 f"🧾 <b>TRX ID:</b> <code>{trx_id}</code>\n"
                 f"📅 <b>Valid Until:</b> {expiry_fmt}",
             )
-        return {"ok": True, "action": "approved", "trx_id": trx_id, "expiry": expiry_fmt}
+        return {"ok": True, "action": "approved", "trx_id": trx_id, "days": act_days, "expiry": expiry_fmt}
 
     if cb_data.startswith("reject:"):
         trx_id = cb_data.split(":", 1)[1].strip()
@@ -1727,12 +1895,14 @@ async def receive_whatsapp(request: Request):
 
             saved = submit_trx_id(sender_phone, trx_clean, plan_selected=plan_chosen)
             if saved:
+                plan_label, plan_days = _format_plan_summary(plan_chosen)
                 grace_granted, u_after_grace = grant_pending_trx_grace(sender_phone)
                 notify_payment_submitted(
                     u_after_grace or get_or_create_user(sender_phone),
                     trx_clean,
                     ref_code=ref_code_in_trx,
                     grace_granted=grace_granted,
+                    plan_selected=plan_chosen,
                 )
                 grace_msg = (
                     f"\n\n⚡ We unlocked +{PENDING_TRX_GRACE_QUESTIONS} instant messages right now so you can keep chatting while we verify!"
@@ -1740,7 +1910,7 @@ async def receive_whatsapp(request: Request):
                     else ""
                 )
                 ack_msg = (
-                    f"Thank you! Your payment verification request for Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) has been received.{ref_note}\n"
+                    f"Thank you! Your payment verification request for {plan_label} has been received.{ref_note}\n"
                     f"Admin will verify and activate your pass within 10-15 minutes.{grace_msg}"
                 )
                 send_whatsapp_text(sender_phone, ack_msg)
@@ -1748,10 +1918,10 @@ async def receive_whatsapp(request: Request):
                     admin_alert = (
                         f"🔔 *New Payment Alert!*\n"
                         f"User: +{sender_phone}\n"
-                        f"Plan: Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo)\n"
+                        f"Plan: {plan_label}\n"
                         f"TRX: `{trx_clean}`\n\n"
                         f"To activate, reply with:\n"
-                        f"`/activate {sender_phone} 30`"
+                        f"`/activate {sender_phone} {plan_days}`"
                     )
                     send_whatsapp_text(norm_admin_phone, admin_alert)
             else:
@@ -1766,10 +1936,16 @@ async def receive_whatsapp(request: Request):
 
         # 6. Retrieve Conversation History (20 messages = 10 full turns) & Context-Aware Knowledge Search
         u_pre = get_or_create_user(sender_phone)
+        _maybe_capture_consultation_lead(u_pre, sender_phone, user_text)
         history = get_recent_chat_history(sender_phone, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
         retrieval_count = 6 if status == "subscribed" else 3
         rag_query = build_rag_search_query(user_text, history=history, user_memory=u_pre.get("memory_summary", ""))
         matching_chunks = search_knowledge(rag_query, n_results=retrieval_count)
+        pre_remaining = (
+            max(0, get_user_trial_limit(u_pre) - int(u_pre.get("trial_questions_used") or 0))
+            if status == "free_trial"
+            else None
+        )
 
         # 7. Generate AI Response via Groq
         if groq_client:
@@ -1780,6 +1956,7 @@ async def receive_whatsapp(request: Request):
                 history=history,
                 user_name=u_pre.get("name", ""),
                 user_memory=u_pre.get("memory_summary", ""),
+                trial_remaining=pre_remaining,
             )
             ai_reply = _generate_ai_reply(messages, status)
         else:
@@ -2001,9 +2178,16 @@ async def process_chat(request: Request):
 
         saved = submit_trx_id(sender_id, trx_clean, plan_selected=plan_chosen)
         if saved:
+            plan_label, _ = _format_plan_summary(plan_chosen)
             grace_granted, u_after_grace = grant_pending_trx_grace(sender_id)
             u_final = u_after_grace or u_curr
-            notify_payment_submitted(u_final, trx_clean, ref_code=ref_code_in_trx, grace_granted=grace_granted)
+            notify_payment_submitted(
+                u_final,
+                trx_clean,
+                ref_code=ref_code_in_trx,
+                grace_granted=grace_granted,
+                plan_selected=plan_chosen,
+            )
             grace_msg = (
                 f"\n\n⚡ We've unlocked +{PENDING_TRX_GRACE_QUESTIONS} instant messages right now so you can keep chatting while we verify!"
                 if grace_granted
@@ -2011,7 +2195,7 @@ async def process_chat(request: Request):
             )
             return {
                 "reply": (
-                    f"✅ Thank you! Your payment verification request for Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) has been received (TRX: {trx_clean}).{ref_note}\n\n"
+                    f"✅ Thank you! Your payment verification request for {plan_label} has been received (TRX: {trx_clean}).{ref_note}\n\n"
                     f"Admin will verify and activate your pass within 10-15 minutes.{grace_msg}"
                 ),
                 "grace_granted": grace_granted,
@@ -2024,10 +2208,16 @@ async def process_chat(request: Request):
         return {"reply": PAYWALL_TEXT, "paywalled": True, "user": _public_user_payload(current_user)}
 
     # 7. Retrieve Conversation History (20 messages = 10 full turns) & Context-Aware Knowledge Search
+    _maybe_capture_consultation_lead(current_user, sender_id, user_text)
     history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
     retrieval_count = 6 if status == "subscribed" else 3
     rag_query = build_rag_search_query(user_text, history=history, user_memory=current_user.get("memory_summary", ""))
     matching_chunks = search_knowledge(rag_query, n_results=retrieval_count)
+    pre_remaining = (
+        max(0, get_user_trial_limit(current_user) - int(current_user.get("trial_questions_used") or 0))
+        if status == "free_trial"
+        else None
+    )
 
     # 8. Generate AI Response (never deduct a trial question if upstream LLM fails)
     if groq_client:
@@ -2038,6 +2228,7 @@ async def process_chat(request: Request):
             history=history,
             user_name=current_user.get("name", ""),
             user_memory=current_user.get("memory_summary", ""),
+            trial_remaining=pre_remaining,
         )
         try:
             ai_reply = _generate_ai_reply(messages, status)
@@ -2395,16 +2586,23 @@ async def process_chat_stream(request: Request):
             u_final = current_user
             grace_granted = False
             if saved:
+                plan_label, _ = _format_plan_summary(plan_chosen)
                 grace_granted, u_after_grace = grant_pending_trx_grace(sender_id)
                 u_final = u_after_grace or current_user
-                notify_payment_submitted(u_final, trx_clean, ref_code=ref_code_in_trx, grace_granted=grace_granted)
+                notify_payment_submitted(
+                    u_final,
+                    trx_clean,
+                    ref_code=ref_code_in_trx,
+                    grace_granted=grace_granted,
+                    plan_selected=plan_chosen,
+                )
                 grace_msg = (
                     f"\n\n⚡ We've unlocked +{PENDING_TRX_GRACE_QUESTIONS} instant messages right now so you can keep chatting while we verify!"
                     if grace_granted
                     else ""
                 )
                 trx_reply = (
-                    f"✅ Thank you! Your payment verification request for Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) has been received (TRX: {trx_clean}).{ref_note}\n\n"
+                    f"✅ Thank you! Your payment verification request for {plan_label} has been received (TRX: {trx_clean}).{ref_note}\n\n"
                     f"Admin will verify and activate your pass within 10-15 minutes.{grace_msg}"
                 )
             else:
@@ -2426,10 +2624,16 @@ async def process_chat_stream(request: Request):
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    _maybe_capture_consultation_lead(current_user, sender_id, user_text)
     history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
     retrieval_count = 6 if status == "subscribed" else 3
     rag_query = build_rag_search_query(user_text, history=history, user_memory=current_user.get("memory_summary", ""))
     matching_chunks = search_knowledge(rag_query, n_results=retrieval_count)
+    pre_remaining = (
+        max(0, get_user_trial_limit(current_user) - int(current_user.get("trial_questions_used") or 0))
+        if status == "free_trial"
+        else None
+    )
     messages = build_hassan_chat_messages(
         user_text,
         matching_chunks,
@@ -2437,6 +2641,7 @@ async def process_chat_stream(request: Request):
         history=history,
         user_name=current_user.get("name", ""),
         user_memory=current_user.get("memory_summary", ""),
+        trial_remaining=pre_remaining,
     )
 
     def event_stream():

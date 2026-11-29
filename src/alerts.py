@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from src.config import MONTHLY_PRICE_PKR, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+from src.config import MONTHLY_PRICE_PKR, STARTER_DAYS, STARTER_PRICE_PKR, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
 
 PKT_TZ = timezone(timedelta(hours=5))
 DASHBOARD_URL = "https://hassanalifarrukh.store/admin/dashboard"
@@ -146,13 +146,44 @@ def notify_paywall_hit(user: dict, last_question: str = ""):
     send_telegram_alert(msg)
 
 
-def notify_payment_submitted(user: dict, trx_id: str, ref_code: str = "", grace_granted: bool = False):
+def notify_consultation_lead(user: dict, user_message: str = ""):
     if not is_telegram_alerts_enabled() or not user:
         return
     name = _esc(user.get("name") or "User")
     email = _esc(user.get("email") or "")
     phone = _esc(user.get("contact_phone") or user.get("phone_number") or "")
     contact = " · ".join(p for p in (phone, email) if p)
+    snippet = _esc((user_message or "")[:200])
+    q_line = f"\n💬 <b>Message:</b> <i>\"{snippet}\"</i>" if snippet else ""
+    msg = (
+        f"🎯 <b>High-Ticket 1-on-1 Consultation Lead!</b>\n\n"
+        f"👤 <b>User:</b> {name}\n"
+        f"📧 <b>Contact:</b> {contact}{q_line}\n"
+        f"🕒 <b>Time:</b> {_now_pkt_str()}\n\n"
+        f"🔗 <a href=\"{DASHBOARD_URL}#conversations\">View Thread in Dashboard</a>"
+    )
+    send_telegram_alert(msg)
+
+
+def notify_payment_submitted(
+    user: dict,
+    trx_id: str,
+    ref_code: str = "",
+    grace_granted: bool = False,
+    plan_selected: str = "pro",
+):
+    if not is_telegram_alerts_enabled() or not user:
+        return
+    name = _esc(user.get("name") or "User")
+    email = _esc(user.get("email") or "")
+    phone = _esc(user.get("contact_phone") or user.get("phone_number") or "")
+    contact = " · ".join(p for p in (phone, email) if p)
+    is_starter = str(plan_selected or "").strip().lower() == "starter"
+    price_pkr = STARTER_PRICE_PKR if is_starter else MONTHLY_PRICE_PKR
+    plan_label = f"{STARTER_DAYS}-Day Starter Pass" if is_starter else "30-Day Full Access"
+    approve_label = f"✅ Approve {STARTER_DAYS} Days" if is_starter else "✅ Approve 30 Days"
+    approve_prefix = "approve7" if is_starter else "approve"
+
     ref_line = f"\n🎁 <b>Referral:</b> <code>{_esc(ref_code)}</code>" if ref_code else ""
     grace_line = "\n⚡ <i>User unlocked +2 temporary grace messages while waiting.</i>" if grace_granted else ""
     safe_cb_trx = str(trx_id or "").strip()[:48]
@@ -160,7 +191,7 @@ def notify_payment_submitted(user: dict, trx_id: str, ref_code: str = "", grace_
         {
             "inline_keyboard": [
                 [
-                    {"text": "✅ Approve 30 Days", "callback_data": f"approve:{safe_cb_trx}"},
+                    {"text": approve_label, "callback_data": f"{approve_prefix}:{safe_cb_trx}"},
                     {"text": "❌ Reject TRX", "callback_data": f"reject:{safe_cb_trx}"},
                 ]
             ]
@@ -169,7 +200,7 @@ def notify_payment_submitted(user: dict, trx_id: str, ref_code: str = "", grace_
         else None
     )
     msg = (
-        f"💰 <b>New Payment Submitted (PKR {MONTHLY_PRICE_PKR:,})!</b>\n\n"
+        f"💰 <b>New Payment Submitted — {plan_label} (PKR {price_pkr:,})!</b>\n\n"
         f"👤 <b>User:</b> {name}\n"
         f"📱 <b>Contact:</b> {contact}\n"
         f"🧾 <b>TRX ID:</b> <code>{_esc(trx_id)}</code>{ref_line}{grace_line}\n"

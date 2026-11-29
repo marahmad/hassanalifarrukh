@@ -12,6 +12,8 @@ from src.alerts import is_telegram_alerts_enabled
 from src.config import (
     FREE_TRIAL_QUESTIONS,
     MONTHLY_PRICE_PKR,
+    STARTER_DAYS,
+    STARTER_PRICE_PKR,
     WHATSAPP_PHONE_NUMBER_ID,
     WHATSAPP_TOKEN,
 )
@@ -135,9 +137,13 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             status_bg = "rgba(52, 211, 153, 0.1)" if is_approved else "rgba(251, 191, 36, 0.1)"
             user_cell, activate_target, _ = _format_user_cell(p)
             
+            is_starter = str(p.get("plan_selected") or "").lower() == "starter"
+            plan_days = STARTER_DAYS if is_starter else 30
+            plan_badge = f"PKR {STARTER_PRICE_PKR:,} / {STARTER_DAYS}D" if is_starter else f"PKR {MONTHLY_PRICE_PKR:,} / MO"
+
             action_btn = ""
             if not is_approved:
-                action_btn = f"""<button type="button" data-target="{_escape(activate_target)}" onclick="quickActivate(this.dataset.target)" class="btn-action">Approve &amp; Activate</button>"""
+                action_btn = f"""<button type="button" data-target="{_escape(activate_target)}" data-days="{plan_days}" onclick="quickActivate(this.dataset.target, this.dataset.days)" class="btn-action">Approve ({plan_days}d)</button>"""
             else:
                 action_btn = "<span class='activated-label'>✓ Activated</span>"
 
@@ -145,7 +151,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             <tr class="data-row payment-row">
                 <td class="td-user" data-label="User">{user_cell}</td>
                 <td class="td-trx" data-label="TRX ID"><code class="code-pill">{_escape(p['trx_id'])}</code></td>
-                <td class="td-plan" data-label="Plan"><span class="plan-pill">PKR {MONTHLY_PRICE_PKR:,} / MO</span></td>
+                <td class="td-plan" data-label="Plan"><span class="plan-pill">{plan_badge}</span></td>
                 <td class="td-status" data-label="Status"><span class="status-pill" style="color: {status_color}; background: {status_bg};">● {_escape(p['status'].upper())}</span></td>
                 <td class="td-time" data-label="Time (PKT)" style="color: #71717a; font-size: 13px;">{_escape(_format_pkt_datetime(p.get('created_at'), now_pkt))}</td>
                 <td class="td-actions" style="text-align: right;">{action_btn}</td>
@@ -2674,12 +2680,13 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
         window.addEventListener('scroll', hideTooltip, {{ passive: true }});
         window.addEventListener('resize', hideTooltip, {{ passive: true }});
 
-        // Quick Activation helper (accepts any Pakistani phone format or email)
-        async function quickActivate(identifier) {{
+        // Quick Activation helper (accepts any Pakistani phone format or email + optional plan days)
+        async function quickActivate(identifier, days) {{
+            const actDays = parseInt(days || '30', 10) || 30;
             const res = await fetch('/api/admin/activate', {{
                 method: 'POST',
                 headers: {{ 'Content-Type': 'application/json' }},
-                body: JSON.stringify({{ identifier: identifier, days: 30 }})
+                body: JSON.stringify({{ identifier: identifier, days: actDays }})
             }});
             const data = await res.json().catch(() => ({{}}));
             if (res.ok && data.status === 'ok') {{

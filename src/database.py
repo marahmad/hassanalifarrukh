@@ -631,6 +631,47 @@ def get_user_trial_limit(user: dict) -> int:
     return FREE_TRIAL_QUESTIONS + bonus
 
 
+def _credit_pending_signup_referral_in_db(db: DBContext, user_row) -> int:
+    """
+    Credits +SIGNUP_REFERRAL_BONUS_QUESTIONS to the referrer ONCE after a referred user
+    actually engages with >=1 real question (prevents 0-message dummy Gmail abuse).
+    """
+    if not user_row:
+        return 0
+    ud = dict(user_row)
+    ref_code = str(ud.get("referred_by") or "").strip().upper()
+    if not ref_code or int(ud.get("signup_referral_credited") or 0) != 0:
+        return 0
+
+    uid = str(ud["phone_number"])
+    db.execute(
+        "SELECT phone_number, COALESCE(bonus_trial_questions, 0) AS bonus_q FROM users WHERE UPPER(referral_code) = ?",
+        (ref_code,),
+    )
+    referrer_row = db.fetchone()
+    if not referrer_row:
+        return 0
+
+    referrer_uid = str(referrer_row["phone_number"])
+    if referrer_uid == uid:
+        return 0
+
+    current_bonus = int(referrer_row["bonus_q"] or 0)
+    headroom = max(0, MAX_REFERRAL_BONUS_QUESTIONS - current_bonus)
+    awarded_bonus = min(SIGNUP_REFERRAL_BONUS_QUESTIONS, headroom)
+
+    db.execute(
+        "UPDATE users SET signup_referral_credited = 1 WHERE phone_number = ?",
+        (uid,),
+    )
+    if awarded_bonus > 0:
+        db.execute(
+            "UPDATE users SET bonus_trial_questions = COALESCE(bonus_trial_questions, 0) + ? WHERE phone_number = ?",
+            (awarded_bonus, referrer_uid),
+        )
+    return awarded_bonus
+
+
 def apply_referral_code(phone_number: str, code: str) -> tuple[bool, str]:
     code_clean = code.strip().upper()
     user = get_or_create_user(phone_number)
@@ -642,6 +683,7 @@ def apply_referral_code(phone_number: str, code: str) -> tuple[bool, str]:
     if user.get("referred_by"):
         return False, f"You have already applied referral code {user['referred_by']}."
 
+    already_engaged = int(user.get("trial_questions_used") or 0) >= 1
     awarded_bonus = 0
     with DBContext() as db:
         db.execute(
@@ -652,27 +694,24 @@ def apply_referral_code(phone_number: str, code: str) -> tuple[bool, str]:
         if not referrer_row:
             return False, f"Referral code '{code_clean}' was not found. Please verify and try again."
 
-        referrer_uid = referrer_row["phone_number"]
-        current_bonus = int(referrer_row["bonus_q"] or 0)
-        headroom = max(0, MAX_REFERRAL_BONUS_QUESTIONS - current_bonus)
-        awarded_bonus = min(SIGNUP_REFERRAL_BONUS_QUESTIONS, headroom)
-
         db.execute(
-            "UPDATE users SET referred_by = ?, signup_referral_credited = 1 WHERE phone_number = ?",
+            "UPDATE users SET referred_by = ?, signup_referral_credited = 0 WHERE phone_number = ?",
             (code_clean, user_id),
         )
-        if awarded_bonus > 0:
-            db.execute(
-                "UPDATE users SET bonus_trial_questions = COALESCE(bonus_trial_questions, 0) + ? WHERE phone_number = ?",
-                (awarded_bonus, referrer_uid),
-            )
+        if already_engaged:
+            db.execute("SELECT * FROM users WHERE phone_number = ?", (user_id,))
+            fresh_row = db.fetchone()
+            awarded_bonus = _credit_pending_signup_referral_in_db(db, fresh_row)
 
     if awarded_bonus > 0:
         return (
             True,
             f"Referral code '{code_clean}' applied! Your friend just unlocked +{awarded_bonus} bonus free messages, and will also earn credit towards 1 FREE month when you subscribe.",
         )
-    return True, f"Referral code '{code_clean}' applied! Once your plan is activated, your friend will get credit towards 1 free month."
+    return (
+        True,
+        f"Referral code '{code_clean}' linked! Send your first real question to unlock +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages for your friend (plus credit towards 1 FREE month when you subscribe).",
+    )
 
 
 def get_referral_stats(phone_number: str) -> dict:
@@ -723,6 +762,7 @@ def record_user_query(phone_number: str):
                 last_active = ?
                 WHERE phone_number = ?
             """, (_db_ts(db, now), user_id))
+            _credit_pending_signup_referral_in_db(db, row)
             return
 
     user = get_or_create_user(phone_number)
@@ -735,6 +775,8 @@ def record_user_query(phone_number: str):
             last_active = ?
             WHERE phone_number = ?
         """, (_db_ts(db, now), user_id))
+        db.execute("SELECT * FROM users WHERE phone_number = ?", (user_id,))
+        _credit_pending_signup_referral_in_db(db, db.fetchone())
 
 
 def mark_welcome_sent(phone_number: str):
@@ -748,8 +790,8 @@ def submit_trx_id(phone_number: str, trx_id: str, plan_selected: str = "pro") ->
     user = get_or_create_user(phone_number)
     user_id = user["phone_number"]
     now = _utc_now()
-    # Single unified all-access monthly plan
-    plan_clean = "pro"
+    raw_plan = str(plan_selected or "").strip().lower()
+    plan_clean = "starter" if raw_plan in ("starter", "weekly", "7d", "7") else "pro"
 
     with DBContext() as db:
         try:
@@ -854,8 +896,8 @@ def reject_payment_by_trx(trx_id: str) -> tuple[bool, dict | str]:
 
 
 def activate_user(phone_number: str, days: int = 30, tier: str = "pro") -> tuple[datetime, str, str, dict | None]:
-    # Single unified all-access monthly plan
-    tier_clean = "pro"
+    raw_tier = str(tier or "").strip().lower()
+    tier_clean = "starter" if (days <= 7 or raw_tier in ("starter", "weekly", "7d")) else "pro"
 
     user = get_or_create_user(phone_number)
     user_id = user["phone_number"]
@@ -946,7 +988,7 @@ def record_coaching_lead(phone_number: str) -> tuple[bool, str]:
 
 
 def get_system_metrics() -> dict:
-    from src.config import MONTHLY_PRICE_PKR
+    from src.config import MONTHLY_PRICE_PKR, STARTER_PRICE_PKR
     now = _utc_now()
 
     with DBContext() as db:
@@ -956,9 +998,16 @@ def get_system_metrics() -> dict:
         db.execute("SELECT COUNT(*) AS count FROM users")
         total_users = db.fetchone()["count"]
 
-        # 2. Subscribers (Unified All-Access Monthly Plan)
+        # 2. Subscribers (7-Day Starter + 30-Day Full Access)
         db.execute("SELECT COUNT(*) AS count FROM users WHERE subscription_expiry > ?", (now_ts,))
         active_subscribers = db.fetchone()["count"]
+
+        db.execute(
+            "SELECT COUNT(*) AS count FROM users WHERE subscription_expiry > ? AND LOWER(COALESCE(tier, 'pro')) = 'starter'",
+            (now_ts,),
+        )
+        starter_subscribers = db.fetchone()["count"]
+        monthly_subscribers = max(0, active_subscribers - starter_subscribers)
 
         # 3. Trials (accounting for referral bonus_trial_questions)
         db.execute(
@@ -975,7 +1024,7 @@ def get_system_metrics() -> dict:
 
         # 4. Conversion & Revenue
         conversion_rate = round((active_subscribers / total_users * 100), 1) if total_users > 0 else 0.0
-        estimated_mrr_pkr = active_subscribers * MONTHLY_PRICE_PKR
+        estimated_mrr_pkr = (monthly_subscribers * MONTHLY_PRICE_PKR) + (starter_subscribers * STARTER_PRICE_PKR)
 
         # 5. Queries & Referrals
         db.execute("SELECT SUM(total_queries) AS total_q, SUM(referral_count) AS total_ref FROM users")
@@ -1091,6 +1140,9 @@ def get_system_metrics() -> dict:
     return {
         "total_users": total_users,
         "active_subscribers": active_subscribers,
+        "starter_subscribers": starter_subscribers,
+        "monthly_subscribers": monthly_subscribers,
+        "starter_price_pkr": STARTER_PRICE_PKR,
         "monthly_price_pkr": MONTHLY_PRICE_PKR,
         "active_trials": active_trials,
         "paywalled_trials": paywalled_trials,
@@ -1320,6 +1372,8 @@ def complete_chat_turn(user_id: str, user_text: str, ai_reply: str, deduct_trial
                 last_active = ?
                 WHERE phone_number = ?
             """, (trial_inc, ts, canonical_uid))
+            if deduct_trial:
+                _credit_pending_signup_referral_in_db(db, row)
             db.execute("SELECT * FROM users WHERE phone_number = ?", (canonical_uid,))
             updated = db.fetchone()
             if updated:

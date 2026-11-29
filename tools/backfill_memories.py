@@ -62,7 +62,7 @@ def backfill_all_memories(force: bool = False) -> int:
                 if supports_effort:
                     kwargs["reasoning_effort"] = "low"
                 resp = groq_client.chat.completions.create(**kwargs)
-                summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip())
+                summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip(), strip_lists=False)
                 low = summary.lower().strip(".! ")
                 if low in ("", "none", "n/a", "(none yet)", "no personal facts", "no facts yet"):
                     print(f"[-] Skipped {conv['name']} ({uid}): no concrete personal facts yet")

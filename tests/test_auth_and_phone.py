@@ -483,7 +483,7 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
             reply = server._generate_ai_reply([{"role": "user", "content": "hi"}], "free_trial")
 
         self.assertEqual(reply, "Failover reply worked cleanly.")
-        self.assertEqual(models_tried, ["openai/gpt-oss-120b", "openai/gpt-oss-20b"])
+        self.assertEqual(models_tried, ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"])
 
     def test_admin_conversations_endpoint_and_dashboard_viewer(self):
         # Unauthenticated request must be rejected
@@ -633,11 +633,19 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertFalse(can_before)
         self.assertEqual(status_before, "paywall_required")
 
-        # Friend signs up and applies referrer's code -> referrer instantly unlocks +3 bonus messages (cap 8)
+        # Friend signs up and links referrer's code -> NO bonus yet while friend has 0 real messages (blocks dummy signups!)
         friend = database.get_or_create_google_user("g_ref_friend1", "friend1@example.com", "Friend One")
         ok, msg = database.apply_referral_code(friend["phone_number"], ref_code)
         self.assertTrue(ok)
         self.assertIn("+3 bonus free messages", msg)
+        self.assertEqual(database.get_user_by_identifier(ref_uid)["bonus_trial_questions"], 0)
+
+        # Pure greeting (deduct_trial=False) still does NOT unlock referral bonus
+        database.complete_chat_turn(friend["phone_number"], "hey", "Hey!", deduct_trial=False)
+        self.assertEqual(database.get_user_by_identifier(ref_uid)["bonus_trial_questions"], 0)
+
+        # First real question (deduct_trial=True) unlocks +3 bonus messages for referrer (cap 8)
+        database.complete_chat_turn(friend["phone_number"], "How do I focus?", "Stay consistent.", deduct_trial=True)
 
         ref_after = database.get_user_by_identifier(ref_uid)
         self.assertEqual(ref_after["bonus_trial_questions"], 3)
@@ -646,15 +654,17 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertTrue(can_after)
         self.assertEqual(status_after, "free_trial")
 
-        # Friend cannot double-apply to farm bonus messages
+        # Friend cannot double-apply or farm extra bonus on 2nd message
         ok_dup, _ = database.apply_referral_code(friend["phone_number"], ref_code)
         self.assertFalse(ok_dup)
+        database.complete_chat_turn(friend["phone_number"], "Second question", "Second reply", deduct_trial=True)
         self.assertEqual(database.get_user_by_identifier(ref_uid)["bonus_trial_questions"], 3)
 
-        # Bonus caps cleanly at MAX_REFERRAL_BONUS_QUESTIONS (15)
+        # Bonus caps cleanly at MAX_REFERRAL_BONUS_QUESTIONS (15) across engaged referred friends
         for i in range(2, 8):
             f_extra = database.get_or_create_google_user(f"g_ref_f{i}", f"friend{i}@example.com", f"Friend {i}")
             database.apply_referral_code(f_extra["phone_number"], ref_code)
+            database.complete_chat_turn(f_extra["phone_number"], "Real question?", "Real answer.", deduct_trial=True)
         self.assertEqual(
             database.get_user_by_identifier(ref_uid)["bonus_trial_questions"],
             config.MAX_REFERRAL_BONUS_QUESTIONS,
@@ -1189,8 +1199,8 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertEqual(done_evt["reply"], "Stay sharp and consistent.")
         self.assertNotIn("_(You have used your last free question", done_evt["reply"])
 
-        # 4. Memory model order puts fast non-reasoning model first & refreshes on Turn 1, 2, 4, 7
-        self.assertEqual(server.GROQ_MEMORY_MODELS[0][0], "llama-3.1-8b-instant")
+        # 4. Memory model order puts active fast non-reasoning model first & refreshes on Turn 1, 2, 4, 7
+        self.assertEqual(server.GROQ_MEMORY_MODELS[0][0], "qwen/qwen3.8-27b")
         self.assertTrue(server._should_refresh_memory(1))
         self.assertTrue(server._should_refresh_memory(2))
         self.assertFalse(server._should_refresh_memory(3))
@@ -1472,6 +1482,107 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(r_br.status_code, 200)
             self.assertEqual(r_br.json()["text"], "Assalamu Alaikum Hassan bhai")
+
+    def test_conversion_fixes_roman_urdu_sanitizer_meta_turns_consultation_and_starter_pass(self):
+        from src.persona import _detect_query_language, build_hassan_chat_messages
+
+        # 1. Previously misclassified Pakistani mobile Roman Urdu messages now classify as roman_urdu
+        for mobile_ur in [
+            "Nearby gym bh hei gym s",
+            "Gym ky samny ground b hei",
+            "Currently health kharab hei med li uei dil kr raha so jaun lait jaun ja kr",
+            "jo hobat bata skta?",
+        ]:
+            self.assertEqual(_detect_query_language(mobile_ur), "roman_urdu", f"Missed Roman Urdu: {mobile_ur!r}")
+
+        # 2. Deterministic sanitizer rewrites tu/tera, Hindi words, <think> tags, and bullet/numbered lists
+        dirty_ur = (
+            "<think>drafting reply</think>\n"
+            "Bhai, teri padhai aur tera waqt bada qeemti hai:\n"
+            "- Pehle yeh samajh le ke dikkat aayegi\n"
+            "1. Turant dhyan de aur tu gym chhod mat\n"
+            "Ab bata kya plan hai?"
+        )
+        cleaned_ur = server._sanitize_ai_reply(dirty_ur)
+        self.assertNotIn("<think>", cleaned_ur)
+        self.assertNotIn("padhai", cleaned_ur.lower())
+        self.assertNotIn("dikkat", cleaned_ur.lower())
+        self.assertNotIn("turant", cleaned_ur.lower())
+        self.assertNotIn("dhyan", cleaned_ur.lower())
+        self.assertIn("tumhari parhai", cleaned_ur.lower())
+        self.assertIn("tumhara waqt", cleaned_ur.lower())
+        self.assertIn("samajh lo", cleaned_ur.lower())
+        self.assertIn("ab batao", cleaned_ur.lower())
+        self.assertFalse(cleaned_ur.startswith("- "))
+
+        # 3. Final free-trial turn injects high-value climax mode; prompt teaches voice notes
+        climax_msgs = build_hassan_chat_messages("My 5th question", tier="trial", trial_remaining=1)
+        self.assertIn("FINAL FREE TRIAL TURN", climax_msgs[0]["content"])
+        self.assertIn("Voice Notes ARE Supported", climax_msgs[0]["content"])
+
+        # 4. Meta-questions & 1-on-1 consultation inquiries don't burn trial credits (up to 2) & capture leads
+        u = database.get_or_create_google_user("g_conv_fix", "waleed@example.com", "Ch Waleed")
+        uid = u["phone_number"]
+        self.client.cookies.set(user_auth.USER_SESSION_COOKIE, user_auth.generate_user_session_token(uid))
+
+        with patch.object(server, "notify_consultation_lead") as mock_consult_tg:
+            r_c1 = self.client.post("/api/chat", json={"message": "Sir i want consultation. Can i do 1 to 1 session with you?"})
+            self.assertEqual(r_c1.status_code, 200)
+            self.assertEqual(mock_consult_tg.call_count, 1)
+            # Consultation inquiry must NOT burn a trial credit!
+            self.assertEqual(database.get_user_by_identifier(uid)["trial_questions_used"], 0)
+
+            r_c2 = self.client.post("/api/chat", json={"message": "Can i send ling voice notes?"})
+            self.assertEqual(r_c2.status_code, 200)
+            # Voice capability question also free (2nd non-deducted cap reached)
+            self.assertEqual(database.get_user_by_identifier(uid)["trial_questions_used"], 0)
+
+            # 3rd meta message DOES deduct (strict cap of 2 prevents infinite free farming)
+            r_c3 = self.client.post("/api/chat", json={"message": "oky"})
+            self.assertEqual(r_c3.status_code, 200)
+            self.assertEqual(database.get_user_by_identifier(uid)["trial_questions_used"], 1)
+
+        with database.DBContext() as db:
+            db.execute("SELECT COUNT(*) AS c FROM coaching_leads WHERE phone_number = ?", (uid,))
+            self.assertEqual(db.fetchone()["c"], 1)
+
+        # 5. 7-Day Starter Pass (PKR 300) TRX submission, MRR calculation, and 1-tap approve7 webhook
+        self.client.post("/api/auth/link-phone", json={"phone": "03008887766"})
+        with patch.object(server, "notify_payment_submitted") as mock_pay_tg:
+            r_starter = self.client.post("/api/chat", json={"message": "TRX: 7766554433 STARTER"})
+            self.assertEqual(r_starter.status_code, 200)
+            self.assertIn("7-Day Starter Pass (PKR 300)", r_starter.json()["reply"])
+            self.assertEqual(mock_pay_tg.call_args.kwargs.get("plan_selected"), "starter")
+
+        pay_row = database.get_payment_by_trx("7766554433")
+        self.assertEqual(pay_row["plan_selected"], "starter")
+
+        with patch.object(server, "TELEGRAM_WEBHOOK_SECRET", "sec-7d"), \
+             patch.object(server, "TELEGRAM_CHAT_ID", "55555"), \
+             patch.object(server, "answer_telegram_callback"), \
+             patch.object(server, "edit_telegram_message"), \
+             patch.object(server, "notify_user_activated_email"):
+            r_app7 = self.client.post(
+                "/api/telegram/webhook",
+                headers={"X-Telegram-Bot-Api-Secret-Token": "sec-7d"},
+                json={"callback_query": {"id": "cb7", "data": "approve7:7766554433", "message": {"message_id": 99, "chat": {"id": 55555}}}},
+            )
+            self.assertEqual(r_app7.status_code, 200)
+            self.assertEqual(r_app7.json()["days"], 7)
+
+        u_starter = database.get_user_by_identifier(uid)
+        self.assertTrue(u_starter["is_subscribed"])
+        self.assertEqual(u_starter["tier"], "starter")
+        m_after = database.get_system_metrics()
+        self.assertEqual(m_after["starter_subscribers"], 1)
+        self.assertEqual(m_after["estimated_mrr_pkr"], 300)
+
+        # Paywall modal renders 2-card selector without cannibalizing referral escape box
+        r_home = self.client.get("/")
+        self.assertIn("selectPaywallPlan('starter')", r_home.text)
+        self.assertIn("PKR 300", r_home.text)
+        self.assertNotIn("Want +3 Free", r_home.text)
+        self.assertNotIn("Unofficial AI", r_home.text)
 
 
 if __name__ == "__main__":

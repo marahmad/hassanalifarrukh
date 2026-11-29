@@ -23,6 +23,8 @@ from src.config import (
     RAAST_ID,
     RAAST_ID_NUMBER,
     SIGNUP_REFERRAL_BONUS_QUESTIONS,
+    STARTER_DAYS,
+    STARTER_PRICE_PKR,
     SUPPORT_WHATSAPP_NUMBER,
 )
 from src.phone_utils import normalize_pk_phone_or_none
@@ -43,6 +45,7 @@ def _get_base_template() -> str:
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     google_oauth_enabled = "true" if (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET) else "false"
     formatted_price = f"{MONTHLY_PRICE_PKR:,}"
+    formatted_starter_price = f"{STARTER_PRICE_PKR:,}"
     support_wa_phone = (
         normalize_pk_phone_or_none(SUPPORT_WHATSAPP_NUMBER)
         or normalize_pk_phone_or_none(ADMIN_PHONE)
@@ -51,6 +54,9 @@ def _get_base_template() -> str:
     )
     _TEMPLATE_BASE_HTML = (
         template
+        .replace("__STARTER_PRICE__", formatted_starter_price)
+        .replace("__STARTER_PRICE_RAW__", str(STARTER_PRICE_PKR))
+        .replace("__STARTER_DAYS__", str(STARTER_DAYS))
         .replace("__MONTHLY_PRICE__", formatted_price)
         .replace("__MONTHLY_PRICE_RAW__", str(MONTHLY_PRICE_PKR))
         .replace("__ACCOUNT_TITLE__", str(ACCOUNT_TITLE))
