@@ -805,7 +805,9 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn("Second reply", r_home.text)
         self.assertNotIn("</script><script>alert(1)</script>", r_home.text)
         self.assertIn("const PKT_TZ = 'Asia/Karachi';", r_home.text)
-        self.assertIn("267+ Public Reels", r_home.text)
+        self.assertIn("grounded in Hassan's real talks and reels", r_home.text)
+        self.assertNotIn("AI mentor trained on", r_home.text)
+        self.assertNotIn("Public Reels &amp; Talks Indexed", r_home.text)
         self.assertNotIn("1,011 Knowledge Chunks Active", r_home.text)
 
     def test_admin_bonus_messages_endpoint_and_dashboard_controls(self):
@@ -1709,6 +1711,13 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn('id="header-profile-pill"', r_ui.text)
         self.assertIn('class="header-profile-avatar"', r_ui.text)
         self.assertIn('<span class="header-profile-name">Hassan Ali Farrukh</span>', r_ui.text)
+        # Account moved to top of sidebar drawer (replacing Hassan AI brand heading) + clean non-slop About copy
+        self.assertIn('class="drawer-top-bar" id="sidebar-user-card"', r_ui.text)
+        self.assertNotIn('class="drawer-brand-title"', r_ui.text)
+        self.assertLess(r_ui.text.index('id="sidebar-user-card"'), r_ui.text.index('id="sidebar-new-chat-btn"'))
+        self.assertIn('+3 free</span>', r_ui.text)
+        self.assertNotIn('__SIGNUP_BONUS_QUESTIONS__', r_ui.text)
+        self.assertNotIn('__REFERRAL_BONUS_QUESTIONS__', r_ui.text)
 
     def test_eight_message_limit_reached_across_chat_api_and_dashboard(self):
         import json as _json

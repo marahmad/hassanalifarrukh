@@ -11,11 +11,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Hassan AI — AI Digital Mentor</title>
     <meta name="description"
-        content="Chat directly with an AI mentor trained on Hassan Ali Farrukh's real reels and talks on discipline, career, mindset, and life in Pakistan.">
+        content="Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan Ali Farrukh's real talks and reels.">
     <meta property="og:site_name" content="Hassan AI">
-    <meta property="og:title" content="Hassan AI — AI Digital Mentor">
+    <meta property="og:title" content="Hassan Ali Farrukh — Digital Mentor">
     <meta property="og:description"
-        content="Direct, no-BS mindset, career, fitness & life guidance trained on Hassan Ali Farrukh's reels. Try __FREE_TRIAL_QUESTIONS__ free messages.">
+        content="Straight-talk guidance on discipline, career, mindset, and life — grounded in Hassan Ali Farrukh's real talks. Try __FREE_TRIAL_QUESTIONS__ free messages.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://hassanalifarrukh.store/">
     <meta property="og:image" content="https://hassanalifarrukh.store/static/demo_poster.jpg">
@@ -190,19 +190,43 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 2px 2px 6px;
+            gap: 8px;
+            padding: 0 0 12px;
+            border-bottom: 1px solid var(--border-subtle);
         }
 
-        .drawer-brand-title {
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: -0.35px;
-            color: var(--text-primary);
+        .drawer-account-trigger {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 6px 8px 6px 4px;
+            border: none;
+            background: transparent;
+            border-radius: 14px;
+            text-align: left;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background-color 140ms ease, transform 140ms var(--ease-out);
+        }
+
+        .drawer-account-trigger:active {
+            background: var(--bg-subtle);
+            transform: scale(0.985);
+        }
+
+        .drawer-account-chevron {
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
         }
 
         .drawer-close-btn {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
             background: #ffffff;
             border: 1px solid var(--border);
@@ -211,12 +235,13 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            flex-shrink: 0;
             box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
             transition: transform 140ms var(--ease-out), background-color 140ms ease;
         }
 
         .drawer-close-btn:active {
-            transform: scale(0.95);
+            transform: scale(0.94);
         }
 
         .drawer-nav-list {
@@ -229,14 +254,14 @@
             width: 100%;
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 11px 10px;
+            gap: 13px;
+            padding: 10px 10px;
             border: none;
             background: transparent;
             border-radius: 12px;
             color: var(--text-primary);
             font-family: inherit;
-            font-size: 15.5px;
+            font-size: 15px;
             font-weight: 500;
             text-align: left;
             cursor: pointer;
@@ -244,8 +269,8 @@
         }
 
         .drawer-nav-item svg {
-            width: 20px;
-            height: 20px;
+            width: 19px;
+            height: 19px;
             flex-shrink: 0;
             color: var(--text-primary);
         }
@@ -255,77 +280,66 @@
             transform: scale(0.985);
         }
 
-        .drawer-section-label {
-            font-size: 13px;
+        .drawer-nav-badge {
+            margin-left: auto;
+            font-size: 11.5px;
             font-weight: 600;
-            color: var(--text-primary);
-            padding: 8px 10px 2px;
-        }
-
-        .profile-card {
-            background: transparent;
-            border: none;
-            padding: 2px 10px 6px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .profile-bio {
-            font-size: 13px;
             color: var(--text-secondary);
-            line-height: 1.5;
-        }
-
-        .knowledge-stats {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            font-size: 12px;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .live-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #10a37f;
-            flex-shrink: 0;
+            background: var(--bg-subtle);
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            white-space: nowrap;
         }
 
         /* Membership Pass Card in Drawer */
         .membership-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
+            background: #f7f7f8;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 18px;
             padding: 14px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 11px;
         }
 
         .membership-header {
             display: flex;
-            align-items: baseline;
+            align-items: flex-start;
             justify-content: space-between;
-            gap: 8px;
+            gap: 10px;
+        }
+
+        .membership-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
         }
 
         .membership-title {
-            font-size: 13.5px;
+            font-size: 14px;
             font-weight: 600;
+            letter-spacing: -0.15px;
             color: var(--text-primary);
+        }
+
+        .membership-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.3;
         }
 
         .membership-price-wrap {
             text-align: right;
             line-height: 1.15;
+            flex-shrink: 0;
         }
 
         .membership-price {
-            font-size: 16px;
+            font-size: 17px;
             font-weight: 700;
+            letter-spacing: -0.35px;
+            font-variant-numeric: tabular-nums;
             color: var(--text-primary);
             display: block;
         }
@@ -431,39 +445,120 @@
             font-weight: 600;
         }
 
-        /* Bottom Profile Bar in Drawer (Matches ChatGPT bottom user bar) */
-        .drawer-user-footer {
+        /* Bottom About & Account Footer in Drawer */
+        .drawer-bottom-area {
             margin-top: auto;
-            padding-top: 12px;
+            padding-top: 14px;
             border-top: 1px solid var(--border-subtle);
             display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex-direction: column;
             gap: 10px;
         }
 
-        .drawer-user-left {
+        .drawer-about-card {
+            padding: 2px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .drawer-about-head {
             display: flex;
             align-items: center;
+            gap: 8px;
+        }
+
+        .drawer-about-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            flex-shrink: 0;
+            display: block;
+        }
+
+        .drawer-about-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.15px;
+        }
+
+        .drawer-about-role {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .drawer-about-bio {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .drawer-about-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10a37f;
+            flex-shrink: 0;
+        }
+
+        .drawer-signout-btn {
+            width: 100%;
+            display: none;
+            align-items: center;
             gap: 10px;
-            flex: 1;
-            min-width: 0;
+            padding: 9px 10px;
+            border: none;
+            background: transparent;
+            border-radius: 11px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
+        }
+
+        .drawer-signout-btn:active {
+            background: var(--bg-subtle);
+            transform: scale(0.985);
         }
 
         .user-avatar-img {
-            width: 36px;
-            height: 36px;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
-            background: #7c3aed;
+            background: #f4f4f5;
+            border: 1px solid rgba(0, 0, 0, 0.06);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 13.5px;
+            font-size: 14.5px;
             font-weight: 600;
-            color: #ffffff;
+            color: #52525b;
             flex-shrink: 0;
             object-fit: cover;
             overflow: hidden;
+        }
+
+        .user-avatar-img.signed-in {
+            background: #0d0d0d;
+            border-color: transparent;
+            color: #ffffff;
         }
 
         .user-meta-info {
@@ -475,20 +570,23 @@
         }
 
         .user-meta-name {
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 600;
+            letter-spacing: -0.25px;
             color: var(--text-primary);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            line-height: 1.25;
         }
 
         .user-meta-auth {
-            font-size: 11.5px;
+            font-size: 12px;
             color: var(--text-muted);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            line-height: 1.3;
         }
 
         /* ─── MAIN CHAT AREA (CLEAN WHITE CANVAS) ────────────────────── */
@@ -1772,6 +1870,8 @@
         /* Gate ALL hover styles behind capability media query (no stuck mobile hover) */
         @media (hover: hover) and (pointer: fine) {
             .drawer-nav-item:hover,
+            .drawer-account-trigger:hover,
+            .drawer-signout-btn:hover,
             .feedback-popover-item:hover,
             .hamburger-btn:hover,
             .btn-icon:hover,
@@ -1859,13 +1959,34 @@
         <!-- ─── BACKDROP FOR DRAWER ─────────────────────────────────── -->
         <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
 
-        <!-- ─── SLIDE-OUT DRAWER PANEL (CLEAN CHATGPT MINIMAL SIDEBAR) ─ -->
+        <!-- ─── SLIDE-OUT DRAWER PANEL (ACCOUNT-FIRST MINIMAL SIDEBAR) ─ -->
         <aside class="sidebar" id="app-slide-drawer" aria-label="Menu">
-            <div class="drawer-top-bar">
-                <span class="drawer-brand-title">Hassan AI</span>
-                <button class="drawer-close-btn" onclick="toggleDrawer(false)" aria-label="Close Menu">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round">
+            <!-- Top Account Header (Moved to top in place of brand title) -->
+            <div class="drawer-top-bar" id="sidebar-user-card">
+                <button type="button" id="drawer-account-trigger" class="drawer-account-trigger"
+                    onclick="handleDrawerTopAccountClick()">
+                    <div class="user-avatar-img" id="sidebar-user-avatar" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="user-meta-info">
+                        <div class="user-meta-name" id="sidebar-user-name">Sign in</div>
+                        <div class="user-meta-auth" id="sidebar-user-auth">Unlock __FREE_TRIAL_QUESTIONS__ free messages</div>
+                        <span id="session-status-text" style="display:none;">Hassan Ali Farrukh · Digital Mentor</span>
+                    </div>
+                    <span class="drawer-account-chevron" id="drawer-account-chevron" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </span>
+                </button>
+                <button type="button" class="drawer-close-btn" onclick="toggleDrawer(false)" aria-label="Close Menu">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
@@ -1906,7 +2027,7 @@
                         <circle cx="12" cy="12" r="9"></circle>
                         <polygon points="10 8.5 16 12 10 15.5 10 8.5"></polygon>
                     </svg>
-                    <span>Watch Real Demo</span>
+                    <span>Watch Demo</span>
                 </button>
                 <button type="button" class="drawer-nav-item" onclick="toggleDrawer(false); openReferralModal();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -1917,25 +2038,17 @@
                         <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path>
                     </svg>
                     <span>Invite Friends</span>
+                    <span class="drawer-nav-badge">+__SIGNUP_BONUS_QUESTIONS__ free</span>
                 </button>
-            </div>
-
-            <div class="drawer-section-label">About</div>
-            <div class="profile-card">
-                <p class="profile-bio">
-                    AI mentor trained on <strong>267+ public video reels, leadership philosophy</strong>, and
-                    mindset talks by Hassan Ali Farrukh. Independent digital mentor platform.
-                </p>
-                <div class="knowledge-stats">
-                    <div class="live-dot"></div>
-                    <span>267+ Public Reels &amp; Talks Indexed</span>
-                </div>
             </div>
 
             <!-- Subscription Card (Defaults to 300 Rs / 7 days; Monthly switchable in modal) -->
             <div class="membership-card">
                 <div class="membership-header">
-                    <span class="membership-title">Mentorship Pass</span>
+                    <div class="membership-title-wrap">
+                        <span class="membership-title">Unlimited Access</span>
+                        <span class="membership-sub">Text &amp; voice mentorship</span>
+                    </div>
                     <div class="membership-price-wrap">
                         <span class="membership-price" id="sidebar-plan-price">__STARTER_PRICE__ Rs</span>
                         <span class="membership-cond" id="sidebar-plan-cond">__STARTER_DAYS__ days · Monthly available</span>
@@ -1944,7 +2057,7 @@
                 <div id="sidebar-active-sub-banner"
                     style="display:none; background:#ffffff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--text-primary); font-weight:600; line-height:1.4;">
                 </div>
-                <button id="sidebar-membership-cta" class="btn-link btn-primary-action"
+                <button type="button" id="sidebar-membership-cta" class="btn-link btn-primary-action"
                     onclick="toggleDrawer(false); openPaywallModal();">
                     Unlock Pass — __STARTER_PRICE__ Rs
                 </button>
@@ -1970,24 +2083,32 @@
                 </details>
             </div>
 
-            <!-- Bottom User Profile Bar (Screenshot 2) -->
-            <div class="drawer-user-footer" id="sidebar-user-card">
-                <div class="drawer-user-left" onclick="handleDrawerAccountAction()" style="cursor: pointer;">
-                    <div class="user-avatar-img" id="sidebar-user-avatar">H</div>
-                    <div class="user-meta-info">
-                        <div class="user-meta-name" id="sidebar-user-name">Guest User</div>
-                        <div class="user-meta-auth" id="sidebar-user-auth">Tap to sign in</div>
-                        <span id="session-status-text" style="display:none;">AI Digital Mentor</span>
+            <!-- Quiet About Block + Subtle Sign Out at Bottom -->
+            <div class="drawer-bottom-area">
+                <div class="drawer-about-card">
+                    <div class="drawer-about-head">
+                        <img src="/static/hassan_avatar.jpg" alt="" width="24" height="24"
+                            fetchpriority="low" decoding="async" class="drawer-about-avatar" aria-hidden="true">
+                        <span class="drawer-about-name">Hassan Ali Farrukh</span>
+                        <span class="drawer-about-role">· Digital Mentor</span>
+                    </div>
+                    <p class="drawer-about-bio">
+                        Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan's real talks and reels.
+                    </p>
+                    <div class="drawer-about-meta">
+                        <div class="live-dot"></div>
+                        <span>Available 24/7 · Urdu &amp; English</span>
                     </div>
                 </div>
-                <button type="button" id="drawer-account-action-btn" class="drawer-close-btn"
-                    title="Sign In" aria-label="Sign In" onclick="handleDrawerAccountAction()">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                <button type="button" id="drawer-account-action-btn" class="drawer-signout-btn"
+                    title="Sign out" aria-label="Sign out" onclick="handleDrawerAccountAction()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                        <polyline points="10 17 15 12 10 7" />
-                        <line x1="15" y1="12" x2="3" y2="12" />
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
                     </svg>
+                    <span>Sign out</span>
                 </button>
             </div>
         </aside>
@@ -2153,8 +2274,7 @@
                 </div>
                 <h2 class="modal-title">Sign in to Hassan AI</h2>
                 <p class="modal-desc">
-                    Trained on Hassan Ali Farrukh's 267+ real talks &amp; mindset philosophy. Sign in with Google to
-                    save your chats and unlock __FREE_TRIAL_QUESTIONS__ free messages.
+                    Straight-talk guidance on discipline, career, mindset, and life — grounded in Hassan Ali Farrukh's real talks. Sign in with Google to save your chats and unlock __FREE_TRIAL_QUESTIONS__ free messages.
                 </p>
             </div>
 
@@ -2595,7 +2715,8 @@
         const STOP_SQUARE_SVG = '<svg id="send-btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>';
         const CHECKMARK_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
         const SIGN_IN_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
-        const SIGN_OUT_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+        const SIGN_OUT_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+        const GUEST_USER_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 
         function closeAllFeedbackPopovers() {
             document.querySelectorAll('.feedback-popover.open').forEach(el => el.classList.remove('open'));
@@ -2642,6 +2763,15 @@
         function handleExpiredTickerClick() {
             const ticker = document.getElementById('trial-ticker-bar');
             if (!ticker || !ticker.classList.contains('expired')) return;
+            if (!APP_STATE.authenticated) {
+                openAuthModal();
+            } else {
+                openPaywallModal();
+            }
+        }
+
+        function handleDrawerTopAccountClick() {
+            toggleDrawer(false);
             if (!APP_STATE.authenticated) {
                 openAuthModal();
             } else {
@@ -3152,33 +3282,41 @@
             const sbAuth = document.getElementById('sidebar-user-auth');
             const sbAvatar = document.getElementById('sidebar-user-avatar');
             const drawerAuthBtn = document.getElementById('drawer-account-action-btn');
+            const drawerChevron = document.getElementById('drawer-account-chevron');
 
-            if (sbName) sbName.textContent = APP_STATE.userName || 'Guest User';
+            if (sbName) {
+                sbName.textContent = APP_STATE.authenticated
+                    ? (APP_STATE.userName || 'Account')
+                    : 'Sign in';
+            }
             if (sbAuth) {
                 if (APP_STATE.authenticated) {
-                    sbAuth.textContent = APP_STATE.userEmail || APP_STATE.displayPhone || 'Verified';
+                    sbAuth.textContent = APP_STATE.userEmail || APP_STATE.displayPhone || 'Signed in';
                 } else {
-                    sbAuth.textContent = 'Tap to sign in';
+                    sbAuth.textContent = `Unlock ${APP_STATE.maxFreeTrial} free messages`;
                 }
+            }
+            if (drawerChevron) {
+                drawerChevron.style.display = APP_STATE.authenticated ? 'none' : 'inline-flex';
             }
             if (drawerAuthBtn) {
                 if (APP_STATE.authenticated) {
-                    drawerAuthBtn.title = 'Switch Account / Sign Out';
-                    drawerAuthBtn.setAttribute('aria-label', 'Sign Out');
-                    drawerAuthBtn.innerHTML = SIGN_OUT_ICON_SVG;
+                    drawerAuthBtn.style.display = 'flex';
+                    drawerAuthBtn.title = 'Sign out';
+                    drawerAuthBtn.setAttribute('aria-label', 'Sign out');
+                    drawerAuthBtn.innerHTML = `${SIGN_OUT_ICON_SVG}<span>Sign out</span>`;
                 } else {
-                    drawerAuthBtn.title = 'Sign In';
-                    drawerAuthBtn.setAttribute('aria-label', 'Sign In');
-                    drawerAuthBtn.innerHTML = SIGN_IN_ICON_SVG;
+                    drawerAuthBtn.style.display = 'none';
                 }
             }
             if (sbAvatar) {
-                if (APP_STATE.avatarUrl && APP_STATE.avatarUrl.startsWith('http')) {
-                    sbAvatar.innerHTML = `<img src="${escapeHtml(APP_STATE.avatarUrl)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" alt="Avatar">`;
-                } else if (APP_STATE.userName) {
+                sbAvatar.classList.toggle('signed-in', !!APP_STATE.authenticated);
+                if (APP_STATE.authenticated && APP_STATE.avatarUrl && APP_STATE.avatarUrl.startsWith('http')) {
+                    sbAvatar.innerHTML = `<img src="${escapeHtml(APP_STATE.avatarUrl)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" alt="">`;
+                } else if (APP_STATE.authenticated && APP_STATE.userName) {
                     sbAvatar.textContent = APP_STATE.userName.substring(0, 1).toUpperCase();
                 } else {
-                    sbAvatar.textContent = 'H';
+                    sbAvatar.innerHTML = GUEST_USER_ICON_SVG;
                 }
             }
         }
