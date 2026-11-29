@@ -6,9 +6,9 @@
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
-    <meta name="theme-color" content="#0b0b0d">
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Hassan AI — AI Digital Mentor</title>
     <meta name="description"
         content="Chat directly with an AI mentor trained on Hassan Ali Farrukh's real reels and talks on discipline, career, mindset, and life in Pakistan.">
@@ -23,36 +23,40 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0b0d'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='%23ffffff'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='28' font-weight='800' fill='%230b0b0d'%3EHF%3C/text%3E%3C/svg%3E">
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d0d0d'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='28' font-weight='800' fill='%23ffffff'%3EHF%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
         rel="stylesheet" media="print" onload="this.media='all'">
     <style>
         :root {
-            --bg-base: #0b0b0d;
-            --bg-surface: #141416;
-            --bg-card: #18181b;
-            --bg-card-hover: #1f1f23;
-            --border: rgba(255, 255, 255, 0.08);
-            --border-subtle: rgba(255, 255, 255, 0.04);
-            --border-focus: rgba(34, 197, 94, 0.4);
-            --text-primary: #ffffff;
-            --text-secondary: #a1a1aa;
-            --text-muted: #71717a;
-            --accent-green: #22c55e;
-            --accent-green-glow: rgba(34, 197, 94, 0.25);
-            --accent-blue: #38bdf8;
-            --accent-gold: #f59e0b;
-            --danger: #ef4444;
-            --radius-sm: 8px;
-            --radius-md: 12px;
-            --radius-lg: 16px;
+            --bg-base: #ffffff;
+            --bg-surface: #ffffff;
+            --bg-card: #f7f7f8;
+            --bg-card-hover: #efefef;
+            --bg-subtle: #f4f4f4;
+            --border: rgba(0, 0, 0, 0.08);
+            --border-subtle: rgba(0, 0, 0, 0.05);
+            --border-focus: rgba(0, 0, 0, 0.22);
+            --text-primary: #0d0d0d;
+            --text-secondary: #5d5d5d;
+            --text-muted: #8e8ea0;
+            --accent-green: #0d0d0d;
+            --accent-green-glow: rgba(0, 0, 0, 0.06);
+            --accent-blue: #0285ff;
+            --accent-gold: #d97706;
+            --danger: #dc2626;
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-lg: 22px;
             --radius-full: 9999px;
-            --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Plus Jakarta Sans', sans-serif;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Plus Jakarta Sans', sans-serif;
             --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
             --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+            --shadow-pill: 0 2px 10px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.06);
+            --shadow-dock: 0 4px 22px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+            --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.05);
         }
 
         * {
@@ -84,9 +88,9 @@
         .membership-card a,
         .quick-pay-item span strong,
         .message-bubble a[href^="tel"] {
-            color: #ffffff !important;
+            color: var(--text-primary) !important;
             text-decoration: none !important;
-            font-weight: 700 !important;
+            font-weight: 600 !important;
         }
 
         html,
@@ -97,7 +101,30 @@
             font-family: var(--font-sans);
             -webkit-font-smoothing: antialiased;
             -webkit-text-size-adjust: 100%;
+            overscroll-behavior: none;
             overflow: hidden;
+        }
+
+        button,
+        a,
+        summary,
+        [role="button"],
+        .badge-pill,
+        .copy-pill,
+        .topic-chip {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+            outline: 2px solid #0d0d0d;
+            outline-offset: 2px;
+        }
+
+        .chat-textarea:focus-visible {
+            outline: none;
         }
 
         .app-container {
@@ -113,13 +140,11 @@
         .drawer-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.65);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
+            background: rgba(0, 0, 0, 0.22);
             z-index: 80;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.25s var(--ease-out);
+            transition: opacity 220ms var(--ease-out);
         }
 
         .app-container.drawer-open .drawer-backdrop {
@@ -127,307 +152,254 @@
             pointer-events: auto;
         }
 
-        /* ─── SLIDE-OUT DRAWER (SIDEBAR) ────────────────────────────── */
+        /* ─── SLIDE-OUT DRAWER (CHATGPT MINIMAL WHITE SIDEBAR) ───────── */
         .sidebar {
             position: fixed;
             top: 0;
             left: 0;
             bottom: 0;
-            width: 350px;
-            max-width: 88vw;
-            background: var(--bg-surface);
-            border-right: 1px solid var(--border);
+            width: 316px;
+            max-width: 84vw;
+            background: #ffffff;
+            border-right: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
-            gap: 18px;
-            padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px)) 20px;
+            gap: 14px;
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px)) 18px;
             z-index: 90;
             overflow-y: auto;
+            overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
-            scrollbar-width: thin;
+            scrollbar-width: none;
             transform: translateX(-100%);
-            transition: transform 0.28s var(--ease-drawer);
+            transition: transform 260ms var(--ease-drawer), box-shadow 260ms var(--ease-drawer);
             box-shadow: none;
             will-change: transform;
         }
 
         .app-container.drawer-open .sidebar {
             transform: translateX(0);
-            box-shadow: 16px 0 45px rgba(0, 0, 0, 0.7);
+            box-shadow: 14px 0 38px rgba(0, 0, 0, 0.08);
         }
 
         .sidebar::-webkit-scrollbar {
-            width: 4px;
+            display: none;
         }
 
-        .sidebar::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 4px;
-        }
-
-        .drawer-user-header {
+        .drawer-top-bar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-            gap: 12px;
+            padding: 2px 2px 6px;
         }
 
-        .drawer-user-left {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex: 1;
-            min-width: 0;
-        }
-
-        .drawer-header-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
+        .drawer-brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.35px;
+            color: var(--text-primary);
         }
 
         .drawer-close-btn {
-            width: 34px;
-            height: 34px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-card);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #ffffff;
             border: 1px solid var(--border);
-            color: var(--text-secondary);
+            color: var(--text-primary);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        .drawer-close-btn:hover {
-            color: var(--text-primary);
-            background: var(--bg-card-hover);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
         }
 
         .drawer-close-btn:active {
-            transform: scale(0.92);
+            transform: scale(0.95);
         }
 
-        .logo-box {
-            width: 44px;
-            height: 44px;
-            background: #ffffff;
-            color: #0b0b0d;
-            border-radius: 11px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 18px;
-            box-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
-            flex-shrink: 0;
-        }
-
-        .brand-info {
+        .drawer-nav-list {
             display: flex;
             flex-direction: column;
             gap: 2px;
         }
 
-        .brand-title {
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: -0.2px;
+        .drawer-nav-item {
+            width: 100%;
             display: flex;
             align-items: center;
-            gap: 6px;
-        }
-
-        .brand-subtitle {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-        }
-
-        /* User Profile Status in Drawer */
-        .user-status-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 14px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .user-avatar-img {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            background: #27272a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            font-weight: 700;
-            color: #ffffff;
-            border: 2px solid var(--accent-green);
-            flex-shrink: 0;
-            object-fit: cover;
-        }
-
-        .user-meta-info {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .user-meta-name {
-            font-size: 13.5px;
-            font-weight: 700;
+            gap: 14px;
+            padding: 11px 10px;
+            border: none;
+            background: transparent;
+            border-radius: 12px;
             color: var(--text-primary);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-family: inherit;
+            font-size: 15.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 140ms ease, transform 140ms var(--ease-out);
         }
 
-        .user-meta-auth {
-            font-size: 11px;
-            color: var(--accent-green);
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+        .drawer-nav-item svg {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            color: var(--text-primary);
+        }
+
+        .drawer-nav-item:active {
+            background: var(--bg-subtle);
+            transform: scale(0.985);
+        }
+
+        .drawer-section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 8px 10px 2px;
         }
 
         .profile-card {
+            background: transparent;
+            border: none;
+            padding: 2px 10px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .profile-bio {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .knowledge-stats {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10a37f;
+            flex-shrink: 0;
+        }
+
+        /* Membership Pass Card in Drawer */
+        .membership-card {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
+            border-radius: 16px;
             padding: 14px;
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
-        .profile-bio {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-        }
-
-        .knowledge-stats {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 11.5px;
-            color: var(--accent-green);
-            background: rgba(34, 197, 94, 0.08);
-            border: 1px solid rgba(34, 197, 94, 0.2);
-            padding: 8px 12px;
-            border-radius: var(--radius-sm);
-            font-weight: 600;
-        }
-
-        .live-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--accent-green);
-            box-shadow: 0 0 8px var(--accent-green);
-            animation: pulseDot 2s infinite ease-in-out;
-        }
-
-        @keyframes pulseDot {
-
-            0%,
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.4;
-                transform: scale(0.85);
-            }
-        }
-
-        /* Membership Tier Widget */
-        .membership-card {
-            background: linear-gradient(145deg, #18181b 0%, #1c1c20 100%);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
         .membership-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .membership-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .membership-price-wrap {
+            text-align: right;
+            line-height: 1.15;
+        }
+
+        .membership-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: block;
+        }
+
+        .membership-cond {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .drawer-bank-details {
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 8px;
+        }
+
+        .drawer-bank-details summary {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            list-style: none;
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
 
-        .membership-title {
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        .drawer-bank-details summary::-webkit-details-marker {
+            display: none;
         }
 
-        .membership-price {
+        .drawer-bank-details summary::after {
+            content: '+';
             font-size: 14px;
-            font-weight: 700;
-            color: var(--text-primary);
+            color: var(--text-muted);
+        }
+
+        .drawer-bank-details[open] summary::after {
+            content: '−';
         }
 
         .quick-pay-box {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
             font-size: 12px;
+            margin-top: 8px;
         }
 
         .quick-pay-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-sm);
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
             padding: 8px 10px;
+            gap: 8px;
         }
 
         .copy-pill {
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 600;
-            color: var(--accent-green);
+            color: var(--text-primary);
             cursor: pointer;
-            padding: 2px 8px;
-            border-radius: 4px;
-            background: rgba(34, 197, 94, 0.1);
-            border: 1px solid rgba(34, 197, 94, 0.2);
-            transition: all 0.15s;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
+            flex-shrink: 0;
         }
 
         .copy-pill:active {
             transform: scale(0.95);
-        }
-
-        .sidebar-footer {
-            margin-top: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            padding-top: 14px;
-            border-top: 1px solid var(--border-subtle);
         }
 
         .btn-link {
@@ -435,41 +407,91 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 10px;
-            font-size: 12.5px;
+            padding: 11px 16px;
+            font-size: 14px;
             font-weight: 600;
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius-full);
             text-decoration: none;
-            transition: all 0.15s;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
             cursor: pointer;
             border: 1px solid var(--border);
-            background: var(--bg-card);
-            color: var(--text-secondary);
-        }
-
-        .btn-link:hover {
+            background: #ffffff;
             color: var(--text-primary);
-            background: var(--bg-card-hover);
-            border-color: rgba(255, 255, 255, 0.15);
+            font-family: inherit;
         }
 
         .btn-link:active {
-            transform: scale(0.98);
+            transform: scale(0.97);
         }
 
         .btn-primary-action {
-            background: var(--accent-green);
-            color: #0b0b0d;
-            border: none;
-            font-weight: 700;
-        }
-
-        .btn-primary-action:hover {
-            background: #16a34a;
+            background: #0d0d0d;
             color: #ffffff;
+            border: none;
+            font-weight: 600;
         }
 
-        /* ─── MAIN CHAT AREA (FULL WIDTH CANVAS) ─────────────────────── */
+        /* Bottom Profile Bar in Drawer (Matches ChatGPT bottom user bar) */
+        .drawer-user-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .drawer-user-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-avatar-img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #7c3aed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #ffffff;
+            flex-shrink: 0;
+            object-fit: cover;
+            overflow: hidden;
+        }
+
+        .user-meta-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .user-meta-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-meta-auth {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ─── MAIN CHAT AREA (CLEAN WHITE CANVAS) ────────────────────── */
         .chat-main {
             flex: 1;
             display: flex;
@@ -481,272 +503,161 @@
             overflow: hidden;
         }
 
-        /* Main Top Header */
+        /* Top Floating Header (Matches Screenshot 1 & 3) */
         .chat-header {
-            height: calc(64px + env(safe-area-inset-top, 0px));
-            padding-top: env(safe-area-inset-top, 0px);
-            padding-left: 20px;
-            padding-right: 20px;
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border);
+            min-height: calc(58px + env(safe-area-inset-top, 0px));
+            padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-shrink: 0;
             z-index: 20;
-            transition: all 0.2s ease;
+            gap: 10px;
         }
 
         .header-left {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 10px;
+            min-width: 0;
         }
 
-        /* ☰ HAMBURGER BUTTON IN TOP LEFT */
+        /* Circular Staggered 2-Line Menu Button */
         .hamburger-btn {
             width: 40px;
             height: 40px;
-            border-radius: var(--radius-md);
-            background: var(--bg-card);
-            border: 1px solid var(--border);
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            box-shadow: var(--shadow-pill);
             color: var(--text-primary);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
             flex-shrink: 0;
-        }
-
-        .hamburger-btn:hover {
-            background: var(--bg-card-hover);
-            border-color: rgba(255, 255, 255, 0.18);
-            transform: translateY(-1px);
         }
 
         .hamburger-btn:active {
-            transform: scale(0.92);
-        }
-
-        .header-brand-badge {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .header-logo-box {
-            position: relative;
-            width: 40px;
-            height: 40px;
-            background: #18181b;
-            color: #ffffff;
-            border-radius: 50%;
-            border: 1.5px solid rgba(255, 255, 255, 0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            font-size: 14px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-            flex-shrink: 0;
-        }
-
-        .header-logo-box img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-        }
-
-        .header-logo-box::after {
-            content: '';
-            position: absolute;
-            right: -1px;
-            bottom: -1px;
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            background: var(--accent-green);
-            border: 2px solid var(--bg-surface);
-            box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
-        }
-
-        .header-user-status {
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-width: 0;
-            flex: 1;
-            overflow: hidden;
-            gap: 2px;
-        }
-
-        .header-user-title {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--text-primary);
-            letter-spacing: -0.2px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-        }
-
-        .header-name-text {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            min-width: 0;
-            line-height: 1.25;
-        }
-
-        .header-subtitle-status {
-            font-size: 12px;
-            color: var(--text-muted);
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        #session-status-text {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            min-width: 0;
+            transform: scale(0.94);
+            background: var(--bg-subtle);
         }
 
         .header-actions {
             display: flex;
             align-items: center;
             gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .header-right-pill {
+            height: 40px;
+            padding: 0 6px;
+            border-radius: var(--radius-full);
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            box-shadow: var(--shadow-pill);
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
         }
 
         .badge-pill {
-            font-size: 12px;
+            height: 40px;
+            font-size: 14.5px;
             font-weight: 600;
-            padding: 5px 12px;
+            padding: 0 16px;
             border-radius: var(--radius-full);
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            box-shadow: var(--shadow-pill);
+            color: var(--accent-blue);
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            border: 1px solid transparent;
+            gap: 7px;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
+            white-space: nowrap;
         }
 
         .badge-pill:active {
-            transform: scale(0.95);
+            transform: scale(0.96);
         }
 
-        .badge-pill.trial {
-            background: rgba(251, 191, 36, 0.1);
-            color: #fbbf24;
-            border-color: rgba(251, 191, 36, 0.25);
-        }
-
-        .badge-pill.basic {
-            background: rgba(34, 197, 94, 0.1);
-            color: var(--accent-green);
-            border-color: rgba(34, 197, 94, 0.25);
+        .badge-pill.trial,
+        .badge-pill.starter {
+            color: var(--accent-blue);
         }
 
         .badge-pill.pro {
-            background: rgba(52, 211, 153, 0.12);
-            color: #34d399;
-            border-color: rgba(52, 211, 153, 0.28);
+            color: var(--text-primary);
         }
 
-        .badge-pill.starter {
-            background: rgba(56, 189, 248, 0.12);
-            color: var(--accent-blue);
-            border-color: rgba(56, 189, 248, 0.28);
+        .streak-pill {
+            height: 32px;
+            padding: 0 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: transparent;
+            border: none;
+            box-shadow: none;
         }
 
         .btn-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        .btn-icon:hover {
-            color: var(--text-primary);
-            background: var(--bg-card-hover);
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
         }
 
         .btn-icon:active {
             transform: scale(0.92);
+            background: var(--bg-subtle);
         }
 
-        /* ─── TRIAL TICKER BANNER ───────────────────────────────────── */
+        /* ─── SUBTLE TRIAL CAPTION (NO HEAVY DARK BANNER) ────────────── */
         .trial-ticker {
-            background: rgba(20, 20, 22, 0.98);
-            border-bottom: 1px solid var(--border-subtle);
-            padding: 7px 18px;
+            padding: 2px 16px 4px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
             font-size: 12px;
-            color: var(--text-secondary);
+            color: var(--text-muted);
             flex-shrink: 0;
-            gap: 10px;
-            transition: all 0.2s ease;
+            gap: 8px;
         }
 
         .trial-ticker.expired {
-            background: rgba(245, 158, 11, 0.08);
-            border-bottom: 1px solid rgba(245, 158, 11, 0.25);
-            color: #fbbf24;
-            justify-content: center;
-            font-weight: 600;
+            color: var(--text-secondary);
             cursor: pointer;
         }
 
-        .trial-ticker.expired .trial-bar-container {
+        .trial-bar-container {
             display: none !important;
         }
 
-        .trial-bar-container {
-            flex: 1;
-            max-width: 240px;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 3px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .trial-bar-fill {
-            height: 100%;
-            background: var(--accent-green);
-            border-radius: 3px;
-            transition: width 0.4s var(--ease-out);
-            box-shadow: 0 0 8px var(--accent-green-glow);
-        }
-
-        /* ─── MESSAGES SCROLL AREA ──────────────────────────────────── */
+        /* ─── MESSAGES SCROLL AREA (CHATGPT PROSE CANVAS) ───────────── */
         .messages-container {
             flex: 1;
             overflow-y: auto;
-            padding: 24px 20px;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px 18px 20px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
-            scroll-behavior: smooth;
+            gap: 20px;
         }
 
         .messages-container::-webkit-scrollbar {
@@ -754,45 +665,26 @@
         }
 
         .messages-container::-webkit-scrollbar-thumb {
-            background: var(--border);
+            background: rgba(0, 0, 0, 0.12);
             border-radius: 5px;
         }
 
         .date-divider {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin: 8px 0;
-            color: var(--text-muted);
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-        }
-
-        .date-divider::before,
-        .date-divider::after {
-            content: '';
-            flex: 1;
-            max-width: 120px;
-            height: 1px;
-            background: var(--border-subtle);
+            display: none;
         }
 
         .msg-row {
             display: flex;
-            gap: 12px;
             width: 100%;
-            max-width: 820px;
+            max-width: 720px;
             margin: 0 auto;
-            animation: msgEnter 0.25s var(--ease-out);
+            animation: msgEnter 200ms var(--ease-out);
         }
 
         @keyframes msgEnter {
             from {
                 opacity: 0;
-                transform: translateY(8px);
+                transform: translateY(6px);
             }
 
             to {
@@ -806,108 +698,57 @@
         }
 
         .msg-avatar {
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: var(--bg-card);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            font-weight: 700;
-            flex-shrink: 0;
-            color: var(--text-primary);
-            overflow: hidden;
-        }
-
-        .msg-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-        }
-
-        .modal-avatar-badge {
-            position: relative;
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            border: 2px solid rgba(34, 197, 94, 0.55);
-            box-shadow: 0 6px 22px rgba(34, 197, 94, 0.22);
-            margin-bottom: 4px;
-            flex-shrink: 0;
-            background: var(--bg-card);
-        }
-
-        .modal-avatar-badge img {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            object-fit: cover;
-            object-position: center 20%;
-            display: block;
-        }
-
-        .modal-avatar-badge::after {
-            content: '';
-            position: absolute;
-            right: 1px;
-            bottom: 1px;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: var(--accent-green);
-            border: 2.5px solid var(--bg-surface);
+            display: none;
         }
 
         .msg-bubble {
-            max-width: 78%;
-            padding: 14px 18px;
-            border-radius: var(--radius-lg);
-            font-size: 14.5px;
-            line-height: 1.6;
+            font-size: 16px;
+            line-height: 1.62;
             word-break: break-word;
             position: relative;
+            color: var(--text-primary);
         }
 
+        /* AI Reply: Clean full-width prose directly on white canvas (Screenshot 3 & 4) */
         .msg-row.ai .msg-bubble {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-top-left-radius: 4px;
-            color: #f4f4f5;
+            max-width: 100%;
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 2px 0;
+            color: var(--text-primary);
         }
 
+        .msg-row.ai .msg-bubble p {
+            margin-bottom: 12px;
+        }
+
+        .msg-row.ai .msg-bubble p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* User Message: Soft #f4f4f4 rounded pill on right (Screenshot 3) */
         .msg-row.user .msg-bubble {
-            background: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
-            color: #ffffff;
-            border-top-right-radius: 4px;
-            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.2);
+            max-width: 82%;
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            padding: 10px 16px;
+            border-radius: 22px;
+            box-shadow: none;
+            line-height: 1.48;
         }
 
         .msg-meta {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 6px;
-            font-size: 11px;
-            margin-top: 6px;
-            color: rgba(255, 255, 255, 0.55);
-        }
-
-        .msg-row.ai .msg-meta {
-            justify-content: space-between;
-            color: var(--text-muted);
+            display: none;
         }
 
         /* ─── TYPING INDICATOR ──────────────────────────────────────── */
         .typing-row {
             display: none;
             width: 100%;
-            max-width: 820px;
+            max-width: 720px;
             margin: 0 auto;
-            gap: 12px;
+            padding: 4px 18px 10px;
         }
 
         .typing-row.visible {
@@ -915,30 +756,26 @@
         }
 
         .typing-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            border-top-left-radius: 4px;
-            padding: 14px 18px;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            padding: 8px 4px;
         }
 
         .typing-dot {
             width: 7px;
             height: 7px;
-            background: var(--text-muted);
+            background: #0d0d0d;
             border-radius: 50%;
-            animation: bounceDot 1.4s infinite ease-in-out;
+            animation: bounceDot 1.3s infinite ease-in-out;
         }
 
         .typing-dot:nth-child(2) {
-            animation-delay: 0.2s;
+            animation-delay: 0.18s;
         }
 
         .typing-dot:nth-child(3) {
-            animation-delay: 0.4s;
+            animation-delay: 0.36s;
         }
 
         @keyframes bounceDot {
@@ -946,91 +783,93 @@
             0%,
             60%,
             100% {
-                transform: translateY(0);
-                opacity: 0.4;
+                transform: scale(0.75);
+                opacity: 0.25;
             }
 
             30% {
-                transform: translateY(-6px);
-                opacity: 1;
-                background: var(--accent-green);
+                transform: scale(1);
+                opacity: 0.9;
             }
         }
 
-        /* ─── QUICK TOPIC CHIPS ─────────────────────────────────────── */
+        /* ─── STARTER PROMPTS LIST (SCREENSHOT 1 MINIMAL ICON ROWS) ──── */
         .chips-scroll-area {
             width: 100%;
-            max-width: 820px;
+            max-width: 720px;
             margin: 0 auto;
             padding: 0 20px 10px;
             display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            scrollbar-width: none;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
             flex-shrink: 0;
         }
 
-        .chips-scroll-area::-webkit-scrollbar {
+        .chips-scroll-area.in-chat {
             display: none;
         }
 
         .topic-chip {
-            background: var(--bg-surface);
-            border: 1px solid var(--border);
+            background: transparent;
+            border: none;
             color: var(--text-secondary);
-            font-size: 12.5px;
-            font-weight: 600;
-            padding: 8px 14px;
-            border-radius: var(--radius-full);
+            font-family: inherit;
+            font-size: 15.5px;
+            font-weight: 400;
+            padding: 9px 4px;
+            border-radius: 10px;
             cursor: pointer;
-            white-space: nowrap;
-            transition: all 0.15s ease;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 14px;
+            text-align: left;
+            transition: color 140ms ease, transform 140ms var(--ease-out);
         }
 
-        .topic-chip:hover {
-            background: var(--bg-card-hover);
-            color: var(--text-primary);
-            border-color: rgba(255, 255, 255, 0.18);
+        .topic-chip svg {
+            width: 19px;
+            height: 19px;
+            color: var(--text-muted);
+            flex-shrink: 0;
         }
 
         .topic-chip:active {
-            transform: scale(0.96);
+            color: var(--text-primary);
+            transform: scale(0.985);
         }
 
-        /* ─── INPUT DOCK FOOTER ─────────────────────────────────────── */
+        /* ─── FLOATING PILL INPUT DOCK (SCREENSHOT 1, 3, 4) ─────────── */
         .chat-footer {
-            background: var(--bg-surface);
-            border-top: 1px solid var(--border);
-            padding: 10px 16px max(14px, env(safe-area-inset-bottom, 14px));
+            background: var(--bg-base);
+            border-top: none;
+            padding: 6px 14px max(12px, env(safe-area-inset-bottom, 12px));
             flex-shrink: 0;
             z-index: 20;
         }
 
         .input-dock-wrapper {
-            max-width: 820px;
+            max-width: 720px;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
-            gap: 8px;
         }
 
         .input-box {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 10px 14px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.09);
+            border-radius: 28px;
+            box-shadow: var(--shadow-dock);
+            padding: 7px 8px 7px 18px;
             display: flex;
             align-items: flex-end;
-            gap: 10px;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            gap: 6px;
+            transition: border-color 160ms ease, box-shadow 160ms ease;
         }
 
         .input-box:focus-within {
-            border-color: var(--border-focus);
-            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+            border-color: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 6px 26px rgba(0, 0, 0, 0.09);
         }
 
         .chat-textarea {
@@ -1042,10 +881,10 @@
             font-size: 16px;
             line-height: 1.45;
             resize: none;
-            max-height: 140px;
+            max-height: 132px;
             min-height: 24px;
             outline: none;
-            padding: 4px 0;
+            padding: 6px 0;
             overflow-y: hidden;
             scrollbar-width: none;
         }
@@ -1058,79 +897,75 @@
             color: var(--text-muted);
         }
 
-        .send-button {
-            width: 40px;
-            height: 40px;
-            border-radius: var(--radius-md);
-            background: var(--accent-green);
-            color: #0b0b0d;
+        .mic-button {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: transparent;
+            color: var(--text-primary);
             border: none;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
             flex-shrink: 0;
         }
 
-        .send-button:hover {
-            background: #16a34a;
-            color: #ffffff;
-        }
-
-        .send-button:active {
-            transform: scale(0.94);
-        }
-
-        .send-button:disabled {
-            background: var(--border);
-            color: var(--text-muted);
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .mic-button {
-            width: 40px;
-            height: 40px;
-            border-radius: var(--radius-md);
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text-secondary);
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            flex-shrink: 0;
-        }
-
-        .mic-button:hover {
-            background: rgba(255, 255, 255, 0.12);
-            color: var(--text-primary);
+        .mic-button:active {
+            transform: scale(0.92);
+            background: var(--bg-subtle);
         }
 
         .mic-button.recording {
-            background: rgba(239, 68, 68, 0.18);
-            border-color: rgba(239, 68, 68, 0.55);
-            color: #f87171;
+            background: rgba(220, 38, 38, 0.1);
+            color: var(--danger);
             animation: micPulse 1.2s infinite ease-in-out;
         }
 
         .mic-button:disabled {
-            opacity: 0.45;
+            opacity: 0.4;
             cursor: not-allowed;
             animation: none;
+        }
+
+        /* Solid Black Action Circle (Screenshot 1, 3, 4) */
+        .send-button {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #0d0d0d;
+            color: #ffffff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 140ms var(--ease-out), opacity 140ms ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:active {
+            transform: scale(0.92);
+        }
+
+        .send-button:disabled {
+            background: #0d0d0d;
+            color: #ffffff;
+            opacity: 0.9;
+            cursor: default;
+            transform: none;
         }
 
         @keyframes micPulse {
 
             0%,
             100% {
-                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35);
+                box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.25);
             }
 
             50% {
-                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+                box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
             }
         }
 
@@ -1154,59 +989,54 @@
             gap: 8px;
             font-size: 13.5px;
             font-weight: 600;
-            color: #fca5a5;
+            color: var(--danger);
             min-width: 0;
         }
 
         .voice-rec-dot {
-            width: 9px;
-            height: 9px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
-            background: #ef4444;
+            background: var(--danger);
             animation: micPulse 1s infinite;
             flex-shrink: 0;
         }
 
         .voice-cancel-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            border-radius: 8px;
-            padding: 6px 10px;
+            background: var(--bg-subtle);
+            border: none;
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 5px 12px;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             font-family: inherit;
         }
 
-        .voice-cancel-btn:hover {
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.14);
-        }
-
         .stream-cursor {
             display: inline-block;
-            width: 7px;
-            height: 15px;
-            background: var(--accent-green);
-            margin-left: 3px;
-            vertical-align: -2px;
-            border-radius: 2px;
-            animation: blinkCursor 0.8s step-end infinite;
+            width: 8px;
+            height: 8px;
+            background: #0d0d0d;
+            margin-left: 4px;
+            vertical-align: 1px;
+            border-radius: 50%;
+            animation: blinkCursor 0.9s ease-in-out infinite;
         }
 
         @keyframes blinkCursor {
             50% {
-                opacity: 0;
+                opacity: 0.25;
             }
         }
 
         .guest-inline-cta {
             margin-top: 14px;
-            padding: 12px 14px;
-            border-radius: var(--radius-md);
-            background: rgba(34, 197, 94, 0.09);
-            border: 1px solid rgba(34, 197, 94, 0.28);
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -1218,24 +1048,29 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 11px 16px;
+            padding: 12px 16px;
             border: none;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-            color: #0b0b0d;
+            border-radius: var(--radius-full);
+            background: #0d0d0d;
+            color: #ffffff;
             font-family: var(--font-sans);
-            font-size: 13.5px;
-            font-weight: 700;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
+            transition: transform 140ms var(--ease-out);
+        }
+
+        .guest-inline-cta-btn:active {
+            transform: scale(0.98);
         }
 
         .guest-inapp-strip {
             display: none;
-            background: rgba(245, 158, 11, 0.12);
-            border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
             padding: 8px 16px;
             font-size: 12px;
-            color: #fde68a;
+            color: var(--text-secondary);
             align-items: center;
             justify-content: space-between;
             gap: 10px;
@@ -1248,55 +1083,38 @@
 
         .modal-preview-link {
             width: 100%;
-            margin-top: 10px;
+            margin-top: 4px;
             background: transparent;
             border: 1px solid var(--border);
             color: var(--text-secondary);
-            border-radius: var(--radius-md);
-            padding: 10px 14px;
-            font-size: 12.5px;
+            border-radius: var(--radius-full);
+            padding: 11px 14px;
+            font-size: 13.5px;
             font-weight: 600;
             cursor: pointer;
             font-family: inherit;
         }
 
-        .modal-preview-link:hover {
-            background: rgba(255, 255, 255, 0.05);
-            color: #ffffff;
-        }
-
         .input-hints {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 11px;
-            color: var(--text-muted);
-            padding: 0 4px;
+            display: none;
         }
 
-        /* ─── GOOGLE AUTH BUTTON & DIVIDER ──────────────────────────── */
+        /* ─── GOOGLE AUTH BUTTON & MODALS (CLEAN LIGHT SHEET) ───────── */
         .google-auth-btn {
             width: 100%;
-            background: #ffffff;
-            color: #1f1f23;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: var(--radius-md);
-            padding: 13px 16px;
+            background: #0d0d0d;
+            color: #ffffff;
+            border: none;
+            border-radius: var(--radius-full);
+            padding: 14px 18px;
             font-size: 15px;
-            font-weight: 700;
+            font-weight: 600;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
+            gap: 10px;
             cursor: pointer;
-            transition: all 0.15s var(--ease-out);
-            box-shadow: 0 4px 14px rgba(255, 255, 255, 0.1);
-        }
-
-        .google-auth-btn:hover {
-            background: #f4f4f5;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(255, 255, 255, 0.16);
+            transition: transform 140ms var(--ease-out), opacity 140ms ease;
         }
 
         .google-auth-btn:active {
@@ -1304,56 +1122,25 @@
         }
 
         .google-icon-svg {
-            width: 20px;
-            height: 20px;
+            width: 19px;
+            height: 19px;
             flex-shrink: 0;
+            background: #ffffff;
+            border-radius: 50%;
+            padding: 2px;
         }
 
-        .fast-badge {
-            font-size: 10.5px;
-            font-weight: 700;
-            background: rgba(34, 197, 94, 0.15);
-            color: #15803d;
-            border: 1px solid rgba(34, 197, 94, 0.3);
-            padding: 2px 7px;
-            border-radius: 20px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .divider-line-text {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            margin: 4px 0;
-            color: var(--text-muted);
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-        }
-
-        .divider-line-text::before,
-        .divider-line-text::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border-subtle);
-        }
-
-        /* ─── MODALS & OVERLAYS ─────────────────────────────────────── */
         .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background: rgba(0, 0, 0, 0.36);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
             z-index: 100;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 16px;
         }
 
         .modal-overlay.active {
@@ -1362,21 +1149,34 @@
 
         .modal-card {
             position: relative;
-            background: var(--bg-surface);
+            background: #ffffff;
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 24px;
             width: 100%;
-            max-width: 420px;
-            max-height: calc(100dvh - 36px);
+            max-width: 400px;
+            max-height: calc(100dvh - 32px);
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
-            padding: 24px 20px;
+            padding: 22px 20px;
             display: flex;
             flex-direction: column;
             gap: 14px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
-            animation: modalScale 0.25s var(--ease-out);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+            animation: modalScale 200ms var(--ease-out);
+            color: var(--text-primary);
+        }
+
+        @keyframes modalScale {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
         }
 
         .modal-close-icon {
@@ -1386,54 +1186,39 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
+            background: var(--bg-subtle);
+            border: none;
+            color: var(--text-secondary);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 14px;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
             z-index: 2;
-            touch-action: manipulation;
-            -webkit-tap-highlight-color: transparent;
         }
 
-        .modal-close-icon:hover,
         .modal-close-icon:active {
-            background: rgba(255, 255, 255, 0.12);
-            color: #ffffff;
-            transform: scale(0.96);
+            transform: scale(0.94);
         }
 
-        .paywall-bank-box {
-            background: var(--bg-card);
+        .modal-avatar-badge {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            overflow: hidden;
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 12px 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
+            margin-bottom: 2px;
+            flex-shrink: 0;
+            background: var(--bg-subtle);
         }
 
-        .paywall-bank-title {
-            font-size: 11px;
-            color: var(--text-muted);
-            font-weight: 700;
-            letter-spacing: 0.3px;
-        }
-
-        @keyframes modalScale {
-            from {
-                opacity: 0;
-                transform: scale(0.95);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
+        .modal-avatar-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
         }
 
         .modal-header {
@@ -1441,38 +1226,114 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 6px;
-        }
-
-        .modal-icon-badge {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            margin-bottom: 2px;
+            gap: 4px;
+            padding: 0 18px;
         }
 
         .modal-title {
-            font-size: 20px;
+            font-size: 19px;
             font-weight: 700;
             letter-spacing: -0.3px;
+            color: var(--text-primary);
         }
 
         .modal-desc {
-            font-size: 13px;
+            font-size: 13.5px;
             color: var(--text-secondary);
-            line-height: 1.5;
+            line-height: 1.45;
+        }
+
+        /* ─── WEEKLY / MONTHLY SUBSCRIPTION SWITCHER & SINGLE HERO CARD ─ */
+        .billing-toggle-track {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg-subtle);
+            padding: 4px;
+            border-radius: var(--radius-full);
+            gap: 4px;
+        }
+
+        .billing-toggle-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 140ms var(--ease-out);
+        }
+
+        .billing-toggle-btn.selected {
+            background: #ffffff;
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .billing-save-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            background: rgba(2, 133, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 999px;
+        }
+
+        .plan-hero-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px 16px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .plan-hero-price {
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .plan-hero-condition {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .paywall-bank-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .paywall-bank-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
         }
 
         .form-group {
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
         }
 
         .form-label {
@@ -1484,108 +1345,83 @@
         .form-input {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 12px 14px;
+            border-radius: 12px;
+            padding: 11px 14px;
             color: var(--text-primary);
             font-family: inherit;
             font-size: 16px;
             outline: none;
-            transition: border-color 0.15s;
+            transition: border-color 150ms ease;
         }
 
         .form-input:focus {
             border-color: var(--border-focus);
+            background: #ffffff;
         }
 
         .form-btn {
-            background: var(--accent-green);
-            color: #0b0b0d;
-            border: none;
-            border-radius: var(--radius-md);
-            padding: 14px;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-
-        .form-btn:hover {
-            background: #16a34a;
+            background: #0d0d0d;
             color: #ffffff;
+            border: none;
+            border-radius: var(--radius-full);
+            padding: 13px 18px;
+            font-size: 14.5px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            transition: transform 140ms var(--ease-out), opacity 140ms ease;
         }
 
         .form-btn:active {
             transform: scale(0.98);
         }
 
-        /* Paywall Cards in Modal */
-        .plan-option-row {
-            display: flex;
-            gap: 10px;
+        .form-btn.secondary-btn {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
         }
 
-        .plan-option-card {
-            flex: 1;
-            background: var(--bg-card);
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 14px;
-            cursor: pointer;
-            transition: all 0.15s;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .plan-option-card.selected {
-            border-color: var(--accent-green);
-            background: rgba(34, 197, 94, 0.08);
-        }
-
-        .plan-option-card.pro.selected {
-            border-color: var(--accent-blue);
-            background: rgba(56, 189, 248, 0.08);
-        }
-
-        .plan-option-name {
+        .modal-dismiss-link {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
             font-size: 13px;
-            font-weight: 700;
-        }
-
-        .plan-option-price {
-            font-size: 16px;
-            font-weight: 800;
-            color: var(--accent-green);
-        }
-
-        .plan-option-card.pro .plan-option-price {
-            color: var(--accent-blue);
+            font-weight: 500;
+            cursor: pointer;
+            padding: 4px;
+            text-align: center;
+            width: 100%;
+            font-family: inherit;
         }
 
         /* ─── TOAST NOTIFICATION ────────────────────────────────────── */
         .toast-notify {
             position: fixed;
-            bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            bottom: calc(82px + env(safe-area-inset-bottom, 0px));
             left: 50%;
-            transform: translateX(-50%) translateY(30px);
-            background: #1f1f23;
-            border: 1px solid var(--border);
+            transform: translateX(-50%) translateY(16px);
+            background: #0d0d0d;
             color: #ffffff;
             padding: 10px 18px;
             border-radius: var(--radius-full);
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 500;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             opacity: 0;
             pointer-events: none;
-            transition: all 0.25s var(--ease-out);
+            transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
             z-index: 999;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-            max-width: calc(100vw - 28px);
-            white-space: normal;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            max-width: calc(100vw - 32px);
             text-align: center;
             line-height: 1.35;
         }
@@ -1595,362 +1431,13 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        @media (max-width: 600px) {
-
-            /* ── Header Mobile Optimization ── */
-            .chat-header {
-                height: calc(58px + env(safe-area-inset-top, 0px));
-                min-height: calc(58px + env(safe-area-inset-top, 0px));
-                padding-top: env(safe-area-inset-top, 0px);
-                padding-left: 12px;
-                padding-right: 12px;
-                gap: 8px;
-            }
-
-            .header-left {
-                gap: 8px;
-                min-width: 0;
-                flex: 1;
-            }
-
-            .hamburger-btn {
-                width: 36px;
-                height: 36px;
-                border-radius: 9px;
-            }
-
-            .header-logo-box {
-                width: 36px;
-                height: 36px;
-                font-size: 13px;
-                border-radius: 50%;
-            }
-
-            .header-logo-box::after {
-                width: 10px;
-                height: 10px;
-            }
-
-            .header-brand-badge {
-                gap: 8px;
-                min-width: 0;
-                flex: 1;
-            }
-
-            .header-user-status {
-                gap: 1px;
-                min-width: 0;
-                flex: 1;
-                overflow: hidden;
-            }
-
-            .header-user-title {
-                font-size: 14.5px;
-                font-weight: 700;
-                gap: 4px;
-                min-width: 0;
-            }
-
-            .header-name-text {
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                min-width: 0;
-            }
-
-            .header-subtitle-status {
-                font-size: 11px;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                color: var(--text-muted);
-                gap: 4px;
-                min-width: 0;
-            }
-
-            #session-status-text {
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                min-width: 0;
-            }
-
-            .header-actions {
-                gap: 6px;
-                flex-shrink: 0;
-            }
-
-            /* Hide redundant secondary icons on mobile; accessible via 3-bar drawer */
-            .header-actions .btn-icon {
-                display: none !important;
-            }
-
-            .badge-pill {
-                padding: 4px 10px;
-                font-size: 11px;
-                font-weight: 700;
-            }
-
-            /* ── Ticker & Progress Bar ── */
-            .trial-ticker {
-                padding: 6px 12px;
-                font-size: 11px;
-                gap: 8px;
-            }
-
-            .trial-ticker.expired {
-                padding: 7px 12px;
-                font-size: 11.5px;
-            }
-
-            .trial-bar-container {
-                max-width: 140px;
-                height: 5px;
-            }
-
-            /* ── Chat Messages ── */
-            .chat-messages-container {
-                padding: 14px 12px 8px;
-            }
-
-            .msg-bubble {
-                max-width: 90%;
-                font-size: 13.5px;
-                padding: 10px 13px;
-                line-height: 1.45;
-            }
-
-            /* ── Quick Chips & Dock ── */
-            .chips-scroll-area {
-                padding: 2px 12px 6px;
-                gap: 6px;
-            }
-
-            .topic-chip {
-                padding: 5px 10px;
-                font-size: 11.5px;
-                border-radius: 8px;
-            }
-
-            .chat-footer {
-                padding: 8px 12px max(12px, env(safe-area-inset-bottom, 12px));
-            }
-
-            .input-dock-wrapper {
-                gap: 5px;
-            }
-
-            .input-box {
-                padding: 6px 10px 6px 12px;
-                border-radius: 14px;
-                gap: 8px;
-            }
-
-            .chat-textarea {
-                font-size: 16px;
-                /* Essential to prevent iOS Safari auto-zoom on focus */
-                min-height: 22px;
-                padding: 3px 0;
-            }
-
-            .send-button {
-                width: 36px;
-                height: 36px;
-                border-radius: 10px;
-            }
-
-            .input-hints {
-                font-size: 11px;
-                justify-content: center;
-                gap: 4px;
-            }
-
-            .input-hints {
-                justify-content: center !important;
-                text-align: center;
-                padding-top: 4px;
-            }
-
-            .input-hints span:first-child {
-                display: none;
-            }
-
-            #user-phone-tag {
-                font-size: 11px;
-                color: var(--text-muted);
-                display: inline-flex;
-                align-items: center;
-                gap: 4px;
-            }
-
-            /* ── Responsive Mobile Modal Optimization ── */
-            .modal-overlay,
-            .drawer-backdrop {
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-                background: rgba(8, 9, 13, 0.9);
-            }
-
-            .modal-overlay {
-                padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
-            }
-
-            .modal-card {
-                padding: 14px 14px;
-                gap: 8px;
-                border-radius: 16px;
-                max-width: 380px;
-                max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
-            }
-
-            .modal-close-icon {
-                top: 10px;
-                right: 10px;
-                width: 28px;
-                height: 28px;
-                font-size: 12px;
-            }
-
-            .modal-header {
-                gap: 3px;
-                padding-left: 20px;
-                padding-right: 20px;
-            }
-
-            .modal-icon-badge {
-                width: 36px;
-                height: 36px;
-                border-radius: 10px;
-                font-size: 18px;
-                margin-bottom: 0px;
-            }
-
-            .modal-avatar-badge {
-                width: 56px;
-                height: 56px;
-                margin-bottom: 2px;
-            }
-
-            .modal-title {
-                font-size: 16.5px;
-                font-weight: 700;
-                letter-spacing: -0.2px;
-            }
-
-            .modal-desc {
-                font-size: 11.5px;
-                line-height: 1.35;
-                color: var(--text-muted);
-            }
-
-            .plan-option-row {
-                gap: 8px;
-            }
-
-            .plan-option-card {
-                padding: 8px 10px;
-                gap: 2px;
-                border-radius: 10px;
-            }
-
-            .plan-option-name {
-                font-size: 11.5px;
-            }
-
-            .plan-option-price {
-                font-size: 14px;
-                font-weight: 800;
-            }
-
-            .plan-option-card span:last-child {
-                font-size: 10px !important;
-                line-height: 1.25 !important;
-            }
-
-            .paywall-bank-box {
-                padding: 9px 11px !important;
-                gap: 6px !important;
-                border-radius: 12px !important;
-            }
-
-            .paywall-bank-title {
-                font-size: 10px !important;
-                letter-spacing: 0.2px !important;
-            }
-
-            .quick-pay-item {
-                padding: 6px 8px;
-                font-size: 11px;
-            }
-
-            .quick-pay-item span strong {
-                font-size: 11.5px;
-                color: #ffffff;
-            }
-
-            .quick-pay-item span span {
-                font-size: 10px !important;
-            }
-
-            .copy-pill {
-                padding: 2px 7px;
-                font-size: 10.5px;
-            }
-
-            .form-group {
-                gap: 3px;
-            }
-
-            .form-label {
-                font-size: 11px;
-            }
-
-            .form-input {
-                padding: 9px 12px;
-                font-size: 16px;
-                border-radius: 10px;
-            }
-
-            .form-btn {
-                min-height: 48px;
-                padding: 13px 18px !important;
-                font-size: 14.5px !important;
-                font-weight: 700;
-                border-radius: 12px !important;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 8px;
-                box-shadow: 0 4px 16px rgba(34, 197, 94, 0.28);
-                width: 100%;
-            }
-
-            .google-auth-btn {
-                min-height: 48px;
-                padding: 13px 16px;
-                font-size: 14.5px;
-                border-radius: 12px;
-            }
-
-            .modal-dismiss-link {
-                background: transparent;
-                border: none;
-                color: var(--text-muted);
-                font-size: 12px;
-                cursor: pointer;
-                padding: 4px;
-                text-align: center;
-                width: 100%;
-            }
-        }
-
         /* ─── VERIFIED AUTH & PHONE PREVIEW STYLES ─────────────────── */
         .auth-error-banner {
             display: none;
-            background: rgba(239, 68, 68, 0.12);
-            border: 1px solid rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
-            border-radius: var(--radius-sm);
+            background: rgba(220, 38, 38, 0.08);
+            border: 1px solid rgba(220, 38, 38, 0.22);
+            color: #b91c1c;
+            border-radius: 12px;
             padding: 9px 12px;
             font-size: 12.5px;
             line-height: 1.4;
@@ -1962,17 +1449,17 @@
 
         .phone-preview-hint {
             font-size: 11.5px;
-            min-height: 16px;
+            min-height: 14px;
             color: var(--text-muted);
             font-family: var(--font-mono);
         }
 
         .phone-preview-hint.valid {
-            color: var(--accent-green);
+            color: #15803d;
         }
 
         .phone-preview-hint.invalid {
-            color: #fca5a5;
+            color: #b91c1c;
             font-family: var(--font-sans);
         }
 
@@ -1980,16 +1467,16 @@
             display: none !important;
         }
 
-        /* ─── IN-APP BROWSER RESCUE BANNER (TIKTOK / IG WKWEBVIEW) ─── */
+        /* ─── IN-APP BROWSER RESCUE BANNER ──────────────────────────── */
         .inapp-banner {
             display: none;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: var(--radius-md);
+            background: #fffbeb;
+            border: 1px solid rgba(217, 119, 6, 0.28);
+            border-radius: 14px;
             padding: 10px 12px;
             font-size: 12px;
             line-height: 1.45;
-            color: #fde68a;
+            color: #92400e;
             gap: 8px;
             flex-direction: column;
         }
@@ -2006,25 +1493,25 @@
         }
 
         .inapp-copy-btn {
-            background: rgba(245, 158, 11, 0.2);
-            border: 1px solid rgba(245, 158, 11, 0.45);
-            color: #fef3c7;
+            background: #ffffff;
+            border: 1px solid rgba(217, 119, 6, 0.35);
+            color: #92400e;
             font-size: 11.5px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 5px 10px;
-            border-radius: 8px;
+            border-radius: 999px;
             cursor: pointer;
             white-space: nowrap;
             flex-shrink: 0;
         }
 
-        /* ─── ZERO-OVERHEAD DEMO VIDEO TRIGGER & LIGHTBOX ──────────── */
+        /* ─── DEMO VIDEO TRIGGER & LIGHTBOX ─────────────────────────── */
         .demo-trigger-card {
             width: 100%;
-            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(24, 24, 27, 0.95) 100%);
-            border: 1px solid rgba(34, 197, 94, 0.3);
-            border-radius: var(--radius-md);
-            padding: 11px 13px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 11px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -2032,11 +1519,7 @@
             cursor: pointer;
             text-align: left;
             color: var(--text-primary);
-            transition: transform 0.15s ease, border-color 0.15s ease;
-        }
-
-        .demo-trigger-card:hover {
-            border-color: rgba(34, 197, 94, 0.55);
+            transition: transform 140ms var(--ease-out), background-color 140ms ease;
         }
 
         .demo-trigger-card:active {
@@ -2051,42 +1534,41 @@
         }
 
         .demo-play-circle {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
-            background: var(--accent-green);
-            color: #0b0b0d;
+            background: #0d0d0d;
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
         }
 
         .demo-trigger-text {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 1px;
             min-width: 0;
         }
 
         .demo-trigger-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
         }
 
         .demo-trigger-sub {
             font-size: 11.5px;
-            color: var(--text-secondary);
+            color: var(--text-muted);
         }
 
         .demo-duration-pill {
             font-size: 11px;
-            font-weight: 700;
-            color: var(--accent-green);
-            background: rgba(34, 197, 94, 0.14);
-            border: 1px solid rgba(34, 197, 94, 0.28);
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: #ffffff;
+            border: 1px solid var(--border);
             padding: 3px 8px;
             border-radius: 999px;
             flex-shrink: 0;
@@ -2094,16 +1576,16 @@
 
         .video-modal-card {
             max-width: 360px;
-            padding: 14px;
-            gap: 10px;
+            padding: 16px;
+            gap: 12px;
         }
 
         .demo-video-frame {
             width: 100%;
             aspect-ratio: 9 / 16;
-            max-height: 68dvh;
+            max-height: 66dvh;
             background: #050507;
-            border-radius: 14px;
+            border-radius: 16px;
             overflow: hidden;
             border: 1px solid var(--border);
             display: flex;
@@ -2118,79 +1600,104 @@
             background: #050507;
         }
 
-        /* ─── PHASE 2: STREAK PILL, AI ACTION BAR & SHARE QUOTE CARD ── */
-        .streak-pill {
-            background: rgba(245, 158, 11, 0.12);
-            color: #fbbf24;
-            border-color: rgba(245, 158, 11, 0.3);
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .streak-pill:hover {
-            background: rgba(245, 158, 11, 0.2);
-        }
-
+        /* ─── AI ACTION ROW & FLOATING FEEDBACK POPOVER (SCREENSHOT 4 & 5) ─ */
         .msg-actions-bar {
             display: flex;
             align-items: center;
-            flex-wrap: wrap;
             gap: 6px;
-            margin-top: 10px;
-            padding-top: 8px;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            margin-top: 8px;
+            position: relative;
         }
 
-        .msg-action-btn {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        .msg-icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: transparent;
+            border: none;
             color: var(--text-secondary);
-            border-radius: 7px;
-            padding: 4px 8px;
-            font-size: 11px;
-            font-weight: 600;
-            font-family: inherit;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            transition: all 0.15s ease;
-            line-height: 1.2;
+            justify-content: center;
+            transition: color 140ms ease, background-color 140ms ease, transform 140ms var(--ease-out);
         }
 
-        .msg-action-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-            border-color: rgba(255, 255, 255, 0.18);
+        .msg-icon-btn svg {
+            width: 18px;
+            height: 18px;
         }
 
-        .msg-action-btn:active {
+        .msg-icon-btn:active {
+            transform: scale(0.92);
+            background: var(--bg-subtle);
+        }
+
+        .msg-icon-btn.rated-up,
+        .msg-icon-btn.rated-down {
+            color: var(--text-primary);
+        }
+
+        .feedback-anchor-wrap {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .feedback-popover {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: -6px;
+            min-width: 196px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 18px;
+            padding: 6px;
+            box-shadow: var(--shadow-popover);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            opacity: 0;
             transform: scale(0.95);
+            transform-origin: bottom left;
+            pointer-events: none;
+            transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+            z-index: 40;
         }
 
-        .msg-action-btn.active-up {
-            background: rgba(34, 197, 94, 0.16);
-            border-color: rgba(34, 197, 94, 0.45);
-            color: #4ade80;
+        .feedback-popover.open {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
         }
 
-        .msg-action-btn.active-down {
-            background: rgba(239, 68, 68, 0.16);
-            border-color: rgba(239, 68, 68, 0.45);
-            color: #f87171;
+        .feedback-popover-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 120ms ease, transform 120ms var(--ease-out);
         }
 
-        .msg-action-btn.share-card-btn {
-            margin-left: auto;
-            background: rgba(34, 197, 94, 0.09);
-            border-color: rgba(34, 197, 94, 0.28);
-            color: #86efac;
+        .feedback-popover-item svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            color: var(--text-primary);
         }
 
-        .msg-action-btn.share-card-btn:hover {
-            background: rgba(34, 197, 94, 0.18);
-            color: #ffffff;
-            border-color: rgba(34, 197, 94, 0.5);
+        .feedback-popover-item:active {
+            background: var(--bg-subtle);
+            transform: scale(0.98);
         }
 
         .share-card-preview-wrap {
@@ -2203,13 +1710,84 @@
 
         .share-card-preview-canvas {
             width: 100%;
-            max-width: 280px;
+            max-width: 260px;
             aspect-ratio: 4 / 5;
-            border-radius: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
             background: #09090b;
             display: block;
+        }
+
+        /* Gate ALL hover styles behind capability media query (no stuck mobile hover) */
+        @media (hover: hover) and (pointer: fine) {
+            .drawer-nav-item:hover,
+            .feedback-popover-item:hover,
+            .hamburger-btn:hover,
+            .btn-icon:hover,
+            .mic-button:hover,
+            .msg-icon-btn:hover {
+                background: var(--bg-subtle);
+                color: var(--text-primary);
+            }
+
+            .topic-chip:hover {
+                color: var(--text-primary);
+            }
+
+            .badge-pill:hover,
+            .demo-trigger-card:hover {
+                background: #fafafa;
+            }
+
+            .btn-primary-action:hover,
+            .form-btn:hover,
+            .google-auth-btn:hover,
+            .send-button:hover:not(:disabled) {
+                opacity: 0.88;
+            }
+
+            .form-btn.secondary-btn:hover {
+                background: #e8e8ea;
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sidebar,
+            .modal-card,
+            .msg-row,
+            .feedback-popover,
+            .toast-notify {
+                animation: none !important;
+                transition: opacity 150ms ease !important;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .chat-header {
+                padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px;
+            }
+
+            .messages-container {
+                padding: 10px 16px 16px;
+                gap: 18px;
+            }
+
+            .msg-bubble {
+                font-size: 15.5px;
+            }
+
+            .chips-scroll-area {
+                padding: 0 18px 8px;
+            }
+
+            .modal-card {
+                padding: 18px 16px;
+                gap: 11px;
+                border-radius: 22px;
+                max-width: 380px;
+            }
         }
     </style>
 </head>
@@ -2221,45 +1799,54 @@
         <!-- ─── BACKDROP FOR DRAWER ─────────────────────────────────── -->
         <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
 
-        <!-- ─── SLIDE-OUT DRAWER PANEL (THE HAMBURGER MENU) ──────────── -->
-        <aside class="sidebar" id="app-slide-drawer">
-            <!-- Dynamic User Drawer Header (Replaced static brand header) -->
-            <div class="drawer-user-header" id="sidebar-user-card">
-                <div class="drawer-user-left">
-                    <div class="user-avatar-img" id="sidebar-user-avatar">GU</div>
-                    <div class="user-meta-info">
-                        <div class="user-meta-name" id="sidebar-user-name">Guest User</div>
-                        <div class="user-meta-auth" id="sidebar-user-auth">
-                            <span style="color: var(--accent-green);">⚡ Free Trial</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="drawer-header-actions">
-                    <button class="drawer-close-btn" style="width: 34px; height: 34px;"
-                        title="Switch Account / Sign Out" onclick="resetUserSession()">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                    </button>
-                    <button class="drawer-close-btn" onclick="toggleDrawer(false)" title="Close Menu">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.2">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                    </button>
-                </div>
+        <!-- ─── SLIDE-OUT DRAWER PANEL (CLEAN CHATGPT MINIMAL SIDEBAR) ─ -->
+        <aside class="sidebar" id="app-slide-drawer" aria-label="Menu">
+            <div class="drawer-top-bar">
+                <span class="drawer-brand-title">Hassan AI</span>
+                <button class="drawer-close-btn" onclick="toggleDrawer(false)" aria-label="Close Menu">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
             </div>
 
-            <!-- Profile Credentials -->
+            <div class="drawer-nav-list">
+                <button id="sidebar-checkin-btn" class="drawer-nav-item"
+                    onclick="toggleDrawer(false); triggerDailyCheckIn();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15.5 14"></polyline>
+                    </svg>
+                    <span>Daily Check-In</span>
+                </button>
+                <button class="drawer-nav-item" onclick="toggleDrawer(false); openDemoVideoModal();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polygon points="10 8.5 16 12 10 15.5 10 8.5"></polygon>
+                    </svg>
+                    <span>Watch Real Demo</span>
+                </button>
+                <button class="drawer-nav-item" onclick="toggleDrawer(false); openReferralModal();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                        <path d="M12 8v13"></path>
+                        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path>
+                    </svg>
+                    <span>Invite Friends</span>
+                </button>
+            </div>
+
+            <div class="drawer-section-label">About</div>
             <div class="profile-card">
                 <p class="profile-bio">
                     AI mentor trained on <strong>267+ public video reels, leadership philosophy</strong>, and
-                    mindset talks by Hassan Ali Farrukh. <span style="color: var(--text-muted);">Independent digital
-                        mentor platform.</span>
+                    mindset talks by Hassan Ali Farrukh. Independent digital mentor platform.
                 </p>
                 <div class="knowledge-stats">
                     <div class="live-dot"></div>
@@ -2267,122 +1854,124 @@
                 </div>
             </div>
 
-            <!-- Membership Widget (Starter + Monthly Full Access Plans) -->
+            <!-- Subscription Card (Defaults to 300 Rs / 7 days; Monthly switchable in modal) -->
             <div class="membership-card">
                 <div class="membership-header">
-                    <span class="membership-title">Full Access Pass</span>
-                    <span class="membership-price">PKR __STARTER_PRICE__ / __MONTHLY_PRICE__</span>
+                    <span class="membership-title">Mentorship Pass</span>
+                    <div class="membership-price-wrap">
+                        <span class="membership-price" id="sidebar-plan-price">__STARTER_PRICE__ Rs</span>
+                        <span class="membership-cond" id="sidebar-plan-cond">__STARTER_DAYS__ days · Monthly available</span>
+                    </div>
                 </div>
                 <div id="sidebar-active-sub-banner"
-                    style="display:none; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); border-radius:10px; padding:9px 11px; font-size:12px; color:#4ade80; font-weight:600; line-height:1.4;">
-                </div>
-                <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.45;">
-                    ⚡ <strong>__STARTER_DAYS__-Day Starter (PKR __STARTER_PRICE__)</strong> or 👑 <strong>Monthly Full Access (PKR __MONTHLY_PRICE__/mo)</strong> — unlimited text &amp; 🎙️ voice chats.
-                </div>
-                <div class="quick-pay-box">
-                    <div class="quick-pay-item">
-                        <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
-                                style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Checkout</span></span>
-                        <span class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</span>
-                    </div>
-                    <div class="quick-pay-item">
-                        <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
-                                style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Checkout</span></span>
-                        <span class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</span>
-                    </div>
-                    <div class="quick-pay-item">
-                        <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
-                                style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Checkout</span></span>
-                        <span class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</span>
-                    </div>
+                    style="display:none; background:#ffffff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--text-primary); font-weight:600; line-height:1.4;">
                 </div>
                 <button id="sidebar-membership-cta" class="btn-link btn-primary-action"
                     onclick="toggleDrawer(false); openPaywallModal();">
-                    💳 Unlock Pass (From PKR __STARTER_PRICE__)
+                    Unlock Pass — __STARTER_PRICE__ Rs
                 </button>
+                <details class="drawer-bank-details">
+                    <summary>Direct payment accounts</summary>
+                    <div class="quick-pay-box">
+                        <div class="quick-pay-item">
+                            <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
+                                    style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
+                            <span class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</span>
+                        </div>
+                        <div class="quick-pay-item">
+                            <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
+                                    style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
+                            <span class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</span>
+                        </div>
+                        <div class="quick-pay-item">
+                            <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
+                                    style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
+                            <span class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</span>
+                        </div>
+                    </div>
+                </details>
             </div>
 
-            <!-- Sidebar Footer -->
-            <div class="sidebar-footer">
-                <button id="sidebar-checkin-btn" class="btn-link"
-                    onclick="toggleDrawer(false); triggerDailyCheckIn();"
-                    style="width: 100%; border-color: rgba(245, 158, 11, 0.3); color: #fbbf24; background: rgba(245, 158, 11, 0.08);">
-                    🔥 Daily Check-In
-                </button>
-                <button class="btn-link" onclick="toggleDrawer(false); openDemoVideoModal();" style="width: 100%;">
-                    ▶ Watch 35s Real Demo
-                </button>
-                <button class="btn-link" onclick="toggleDrawer(false); openReferralModal();" style="width: 100%;">
-                    🎁 Invite Friends (+__SIGNUP_BONUS_QUESTIONS__ Free Msgs &amp; Free Months)
+            <!-- Bottom User Profile Bar (Screenshot 2) -->
+            <div class="drawer-user-footer" id="sidebar-user-card">
+                <div class="drawer-user-left">
+                    <div class="user-avatar-img" id="sidebar-user-avatar">HF</div>
+                    <div class="user-meta-info">
+                        <div class="user-meta-name" id="sidebar-user-name">Guest User</div>
+                        <div class="user-meta-auth" id="sidebar-user-auth">Free Trial</div>
+                        <span id="session-status-text" style="display:none;">AI Digital Mentor</span>
+                    </div>
+                </div>
+                <button class="drawer-close-btn" title="Switch Account / Sign Out" aria-label="Sign Out"
+                    onclick="resetUserSession()">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
                 </button>
             </div>
         </aside>
 
-        <!-- ─── MAIN CHAT AREA (FOCUSED CONVERSATION CANVAS) ─────────── -->
+        <!-- ─── MAIN CHAT AREA (CLEAN CONVERSATION CANVAS) ───────────── -->
         <main class="chat-main">
-            <!-- Top Chat Header with 3-Bar Hamburger on Top Left -->
+            <!-- Floating Top Header (Screenshot 1 & 3) -->
             <header class="chat-header">
                 <div class="header-left">
-                    <!-- ☰ 3-BAR HAMBURGER BUTTON -->
                     <button class="hamburger-btn" id="header-hamburger-trigger" onclick="toggleDrawer(true)"
-                        title="Open Menu">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2.3" stroke-linecap="round">
-                            <line x1="4" y1="6" x2="20" y2="6"></line>
-                            <line x1="4" y1="12" x2="20" y2="12"></line>
-                            <line x1="4" y1="18" x2="20" y2="18"></line>
+                        aria-label="Open Menu">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <line x1="5" y1="9" x2="19" y2="9"></line>
+                            <line x1="5" y1="15" x2="13" y2="15"></line>
                         </svg>
                     </button>
 
-                    <div class="header-brand-badge">
-                        <div class="header-logo-box">
-                            <img src="/static/hassan_avatar.jpg" alt="Hassan Ali Farrukh" loading="eager"
-                                decoding="async" onerror="this.remove(); this.parentElement.textContent='HF';">
-                        </div>
-                        <div class="header-user-status">
-                            <div class="header-user-title">
-                                <span class="header-name-text">Hassan Ali Farrukh AI</span>
-                            </div>
-                            <div class="header-subtitle-status">
-                                <span class="live-dot" style="width: 6px; height: 6px;"></span>
-                                <span id="session-status-text">AI Digital Mentor • 267+ Real Talks</span>
-                            </div>
-                        </div>
-                    </div>
+                    <button type="button" id="plan-badge-pill" class="badge-pill trial" onclick="handlePlanBadgeClick()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z" />
+                        </svg>
+                        <span>Upgrade</span>
+                    </button>
                 </div>
 
                 <div class="header-actions">
-                    <div id="streak-badge-pill" class="badge-pill streak-pill" onclick="triggerDailyCheckIn()"
-                        title="Daily Check-In Streak" style="display:none;">
-                        🔥 1d
+                    <div class="header-right-pill">
+                        <button type="button" id="streak-badge-pill" class="badge-pill streak-pill"
+                            onclick="triggerDailyCheckIn()" title="Daily Check-In Streak" style="display:none;">
+                            1d
+                        </button>
+                        <button type="button" class="btn-icon" title="Daily Check-In" aria-label="Daily Check-In"
+                            onclick="triggerDailyCheckIn()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="btn-icon" title="Invite Friends" aria-label="Invite Friends"
+                            onclick="openReferralModal()">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round">
+                                <circle cx="5" cy="12" r="1.4" fill="currentColor"></circle>
+                                <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
+                                <circle cx="19" cy="12" r="1.4" fill="currentColor"></circle>
+                            </svg>
+                        </button>
                     </div>
-                    <div id="plan-badge-pill" class="badge-pill trial" onclick="handlePlanBadgeClick()">
-                        ⚡ Free Trial
-                    </div>
-                    <button class="btn-icon" title="Invite Friends & Get Free Month" onclick="openReferralModal()">
-                        🎁
-                    </button>
-                    <button class="btn-icon" title="Switch Account / Sign Out" onclick="resetUserSession()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                    </button>
                 </div>
             </header>
 
-            <!-- Trial Questions Ticker -->
+            <!-- Subtle Trial Status Caption -->
             <div class="trial-ticker" id="trial-ticker-bar">
-                <span id="trial-count-label">Free Trial: <strong>0 of __FREE_TRIAL_QUESTIONS__</strong> questions
-                    used</span>
+                <span id="trial-count-label">__FREE_TRIAL_QUESTIONS__ free messages available</span>
                 <div class="trial-bar-container">
                     <div class="trial-bar-fill" id="trial-progress-bar" style="width: 0%;"></div>
                 </div>
             </div>
 
-            <!-- In-App Browser Rescue Strip (Visible in TikTok/IG WebView when chatting as guest) -->
+            <!-- In-App Browser Rescue Strip -->
             <div id="guest-inapp-top-banner" class="guest-inapp-strip">
                 <span>Opened in TikTok / IG? Tap <strong>⋯ → Open in Safari/Chrome</strong> to sign in smoothly.</span>
                 <button type="button" class="inapp-copy-btn" onclick="copySnippet(window.location.href, this)">Copy
@@ -2396,7 +1985,6 @@
 
             <!-- Typing Animation Row -->
             <div class="typing-row" id="chat-typing-box">
-                <div class="msg-avatar"><img src="/static/hassan_avatar.jpg" alt="Hassan AI" loading="lazy"></div>
                 <div class="typing-box">
                     <div class="typing-dot"></div>
                     <div class="typing-dot"></div>
@@ -2404,62 +1992,80 @@
                 </div>
             </div>
 
-            <!-- Quick Topics Horizontal Chips (Gender-Neutral, Bilingual, Real Top Questions) -->
+            <!-- Starter Prompts (Screenshot 1 Clean Icon Rows) -->
             <div class="chips-scroll-area" id="quick-topics-row">
                 <button class="topic-chip"
                     onclick="handleChipClick('Honestly I struggle with confidence and fear of being judged in gatherings. How do I fix this?')">
-                    🧠 Confidence &amp; fear of judgment
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                        <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"></path>
+                    </svg>
+                    <span>Confidence &amp; fear of judgment</span>
                 </button>
                 <button class="topic-chip"
                     onclick="handleChipClick('Ghar walay aur rishtedaar har baat pe criticize karte hain, kitni bhi mehnat kar lo — kaise deal karun?')">
-                    🏠 Judgmental relatives &amp; family
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Judgmental relatives &amp; family</span>
                 </button>
                 <button class="topic-chip"
                     onclick="handleChipClick('Career, paise aur shadi ke pressure mein bohot confusion ho rahi hai — sahi rasta kaise choose karun?')">
-                    🎯 Career vs Shadi pressure
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                    <span>Career vs Shadi pressure</span>
                 </button>
                 <button class="topic-chip"
                     onclick="handleChipClick('Discipline aur daily routine har 2-3 din baad toot jati hai, isko permanent kaise banayein?')">
-                    💪 Staying disciplined
-                </button>
-                <button class="topic-chip"
-                    onclick="handleChipClick('Kuch log sirf energy aur waqt zaya karte hain, unke saath boundaries kaise set karein?')">
-                    🔥 Fake friends &amp; boundaries
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Staying disciplined</span>
                 </button>
             </div>
 
-            <!-- Footer Input Bar -->
+            <!-- Floating Pill Input Bar (Screenshot 1, 3, 4) -->
             <footer class="chat-footer">
                 <div class="input-dock-wrapper">
                     <div class="input-box">
-                        <textarea id="user-chat-input" class="chat-textarea" placeholder="Write or tap 🎙️ to speak..."
-                            rows="1"></textarea>
+                        <textarea id="user-chat-input" class="chat-textarea" placeholder="Ask Hassan AI"
+                            enterkeyhint="send" rows="1"></textarea>
                         <div id="voice-recording-bar" class="voice-recording-bar">
                             <div class="voice-rec-status">
                                 <span class="voice-rec-dot"></span>
                                 <span id="voice-rec-timer">Recording 0:00</span>
                             </div>
-                            <button type="button" class="voice-cancel-btn" onclick="cancelVoiceRecording()">✕
-                                Cancel</button>
+                            <button type="button" class="voice-cancel-btn" onclick="cancelVoiceRecording()">Cancel</button>
                         </div>
                         <button type="button" id="mic-record-btn" class="mic-button" onclick="toggleVoiceRecording()"
-                            title="Send voice message (Urdu / English)">
-                            <svg id="mic-icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            aria-label="Send voice message">
+                            <svg id="mic-icon-svg" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                                 <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
                                 <line x1="12" y1="19" x2="12" y2="23"></line>
                                 <line x1="8" y1="23" x2="16" y2="23"></line>
                             </svg>
                         </button>
-                        <button id="send-msg-btn" class="send-button" onclick="handleSendAction()" title="Send message">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                        <button id="send-msg-btn" class="send-button" onclick="handleSendAction()" aria-label="Send message">
+                            <svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="19" x2="12" y2="5"></line>
+                                <polyline points="5 12 12 5 19 12"></polyline>
                             </svg>
                         </button>
                     </div>
                     <div class="input-hints">
-                        <span>Press <strong>Enter ↵</strong> to send • <strong>Shift+Enter</strong> for new line</span>
                         <span id="user-phone-tag">Guest</span>
                     </div>
                 </div>
@@ -2474,10 +2080,10 @@
                 <div class="modal-avatar-badge">
                     <img src="/static/hassan_avatar.jpg" alt="Hassan Ali Farrukh" loading="eager" decoding="async">
                 </div>
-                <h2 class="modal-title">Talk to Hassan AI</h2>
+                <h2 class="modal-title">Sign in to Hassan AI</h2>
                 <p class="modal-desc">
-                    AI mentor trained on Hassan Ali Farrukh's 267+ real talks &amp; mindset philosophy. Sign in with Google
-                    to save your chat history, free trial, and membership across devices.
+                    Trained on Hassan Ali Farrukh's 267+ real talks &amp; mindset philosophy. Sign in with Google to
+                    save your chats and unlock __FREE_TRIAL_QUESTIONS__ free messages.
                 </p>
             </div>
 
@@ -2494,7 +2100,7 @@
             <button type="button" class="demo-trigger-card" onclick="openDemoVideoModal()">
                 <div class="demo-trigger-left">
                     <div class="demo-play-circle">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                             <polygon points="6,4 20,12 6,20" />
                         </svg>
                     </div>
@@ -2511,7 +2117,7 @@
             <div class="form-group">
                 <label class="form-label" for="ob-input-ref">Referral Code (Optional)</label>
                 <input type="text" id="ob-input-ref" class="form-input" placeholder="e.g. HASSAN-XXXX"
-                    autocomplete="off">
+                    autocomplete="off" autocapitalize="characters">
             </div>
 
             <button id="google-login-btn" class="google-auth-btn" onclick="initiateGoogleSignIn()">
@@ -2526,90 +2132,94 @@
                         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                 </svg>
                 <span>Continue with Google</span>
-                <span class="fast-badge">1-Tap</span>
             </button>
             <button id="ob-try-preview-btn" type="button" class="modal-preview-link"
                 onclick="closeAuthModalForPreview()" style="display:none;">
-                ✨ Try 1 Free Question First (No Sign-In)
+                Try 1 Free Question First
             </button>
         </div>
     </div>
 
-    <!-- ─── PAYWALL & UPGRADE MODAL (7-DAY STARTER + 30-DAY FULL ACCESS) ── -->
+    <!-- ─── SUBSCRIPTION MODAL (WEEKLY 300 Rs DEFAULT + MONTHLY SWITCHER) ── -->
     <div class="modal-overlay" id="paywall-modal-overlay">
         <div class="modal-card">
             <button class="modal-close-icon" onclick="closePaywallModal()" aria-label="Close modal">✕</button>
             <div class="modal-header">
-                <div class="modal-icon-badge">👑</div>
-                <h2 class="modal-title">Unlock Unlimited Mentorship</h2>
+                <h2 class="modal-title">Upgrade to Hassan AI</h2>
                 <p class="modal-desc" id="paywall-modal-desc">
-                    Choose a <strong>__STARTER_DAYS__-Day Starter Pass</strong> to test your routine this week, or <strong>30-Day Full Access</strong> for daily accountability &amp; unlimited text + 🎙️ voice chats.
+                    Unlimited text &amp; voice mentorship, saved memory, and daily accountability.
                 </p>
             </div>
 
             <div id="paywall-error-box" class="auth-error-banner"></div>
 
-            <div class="plan-option-row">
-                <div class="plan-option-card" id="plan-card-starter" onclick="selectPaywallPlan('starter')">
-                    <span class="plan-option-name">⚡ __STARTER_DAYS__-Day Starter</span>
-                    <span class="plan-option-price">PKR __STARTER_PRICE__</span>
-                    <span style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">__STARTER_DAYS__ days unlimited text &amp; 🎙️ voice notes • Quick impulse start</span>
-                </div>
-                <div class="plan-option-card selected" id="plan-card-pro" onclick="selectPaywallPlan('pro')">
-                    <span class="plan-option-name">👑 Full Access (30d)</span>
-                    <span class="plan-option-price">PKR __MONTHLY_PRICE__ / mo</span>
-                    <span style="font-size: 11px; color: var(--text-muted); line-height: 1.35;">Best Value • 30 days unlimited mentorship &amp; saved memory</span>
-                </div>
+            <!-- Weekly / Monthly Segmented Switcher (Defaults to Weekly = 300 Rs) -->
+            <div class="billing-toggle-track" role="tablist" aria-label="Billing cycle">
+                <button type="button" role="tab" aria-selected="true" class="billing-toggle-btn selected"
+                    id="plan-card-starter" onclick="selectPaywallPlan('starter')">
+                    Weekly
+                </button>
+                <button type="button" role="tab" aria-selected="false" class="billing-toggle-btn" id="plan-card-pro"
+                    onclick="selectPaywallPlan('pro')">
+                    <span>Monthly</span>
+                    <span class="billing-save-pill">Save 17%</span>
+                </button>
+            </div>
+
+            <!-- Single Focal Price Display -->
+            <div class="plan-hero-card">
+                <div class="plan-hero-price" id="paywall-hero-price">__STARTER_PRICE__ Rs</div>
+                <div class="plan-hero-condition" id="paywall-hero-condition">__STARTER_DAYS__ days • Unlimited chats &amp; voice notes</div>
             </div>
 
             <div class="paywall-bank-box">
-                <div class="paywall-bank-title" id="paywall-bank-amount-title">SEND PKR __MONTHLY_PRICE__ VIA EASYPAISA / ALLIED BANK / RAAST:</div>
+                <div class="paywall-bank-title" id="paywall-bank-amount-title">SEND __STARTER_PRICE__ Rs VIA EASYPAISA / ALLIED BANK / RAAST:</div>
 
                 <div class="quick-pay-item">
                     <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
-                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Hassan AI Checkout</span></span>
+                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
                     <span class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</span>
                 </div>
                 <div class="quick-pay-item">
                     <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
-                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Hassan AI Checkout</span></span>
+                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
                     <span class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</span>
                 </div>
                 <div class="quick-pay-item">
                     <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
-                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__ · Verified Hassan AI Checkout</span></span>
+                            style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
                     <span class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</span>
                 </div>
             </div>
 
-            <button type="button" id="paywall-wa-btn" class="form-btn" onclick="openWhatsAppPaymentProof()"
-                style="background: #25D366; color: #062814; font-weight: 700;">
-                💬 Send Screenshot on WhatsApp (Fastest Activation)
+            <button type="button" id="paywall-wa-btn" class="form-btn secondary-btn" onclick="openWhatsAppPaymentProof()">
+                Send Screenshot on WhatsApp
             </button>
 
-            <div style="text-align: center; font-size: 11px; color: var(--text-muted); margin: -2px 0;">
-                — or submit Transaction ID directly below (+2 instant messages while verifying) —
+            <div style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin: -2px 0;">
+                Or enter Transaction ID below (+2 instant messages while verifying)
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="paywall-phone-input">Your Pakistani Mobile / EasyPaisa Number</label>
                 <input type="tel" id="paywall-phone-input" class="form-input"
-                    placeholder="0300 7560313 or +92 300 7560313" autocomplete="tel"
+                    placeholder="0300 7560313" autocomplete="tel"
                     oninput="updatePhonePreview('paywall-phone-input', 'paywall-phone-preview')">
                 <div id="paywall-phone-preview" class="phone-preview-hint"></div>
             </div>
 
             <div class="form-group">
                 <label class="form-label" for="paywall-trx-input">Transaction ID (TRX ID)</label>
-                <input type="text" id="paywall-trx-input" class="form-input" placeholder="e.g. 202410319874">
+                <input type="text" id="paywall-trx-input" class="form-input" placeholder="e.g. 202410319874"
+                    inputmode="text" autocapitalize="characters">
             </div>
 
             <button id="paywall-submit-btn" class="form-btn" onclick="submitPaywallPayment()">
-                ✓ Submit Payment for Verification (PKR __MONTHLY_PRICE__)
+                Submit Payment — __STARTER_PRICE__ Rs
             </button>
 
             <button class="modal-dismiss-link" onclick="closePaywallModal()">
-                Continue Browsing
+                Maybe later
             </button>
         </div>
     </div>
@@ -2619,36 +2229,30 @@
         <div class="modal-card">
             <button class="modal-close-icon" onclick="closeReferralModal()" aria-label="Close modal">✕</button>
             <div class="modal-header">
-                <div class="modal-icon-badge">🎁</div>
-                <h2 class="modal-title">Your Referral Hub</h2>
+                <h2 class="modal-title">Invite Friends</h2>
                 <p class="modal-desc">
-                    <strong>+__SIGNUP_BONUS_QUESTIONS__ bonus free messages</strong> every time a friend signs up &amp; asks their first question (up to
-                    +__MAX_BONUS_QUESTIONS__), plus <strong>1 Month FREE</strong> when 3 friends subscribe!
+                    Earn <strong>+__SIGNUP_BONUS_QUESTIONS__ bonus free messages</strong> when a friend signs up &amp; asks a question (up to +__MAX_BONUS_QUESTIONS__), plus <strong>1 Month FREE</strong> when 3 friends subscribe to Full Access.
                 </p>
             </div>
 
             <div
-                style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px; text-align: center;">
-                <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">YOUR INVITE CODE</div>
+                style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; text-align: center;">
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">YOUR INVITE CODE</div>
                 <div id="referral-code-display"
-                    style="font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: var(--accent-green); letter-spacing: 1px;">
+                    style="font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 1px;">
                     HASSAN-XXXX
                 </div>
             </div>
 
-            <button type="button" class="form-btn" onclick="shareReferralOnWhatsApp()"
-                style="background: #25D366; color: #062814; font-weight: 700;">
-                📲 Share on WhatsApp (+__SIGNUP_BONUS_QUESTIONS__ Free Messages)
+            <button type="button" class="form-btn" onclick="shareReferralOnWhatsApp()">
+                Share on WhatsApp
             </button>
 
-            <button class="form-btn" onclick="copyReferralInvite()"
-                style="background: rgba(255, 255, 255, 0.08); color: #ffffff; border: 1px solid var(--border);">
-                📋 Copy Referral Link
+            <button class="form-btn secondary-btn" onclick="copyReferralInvite()">
+                Copy Invite Link
             </button>
 
-            <button
-                style="background: transparent; border: none; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 4px;"
-                onclick="closeReferralModal()">
+            <button class="modal-dismiss-link" onclick="closeReferralModal()">
                 Close
             </button>
         </div>
@@ -2674,18 +2278,17 @@
         <div class="modal-card" style="max-width: 380px;">
             <button class="modal-close-icon" onclick="closeShareCardModal()" aria-label="Close share card">✕</button>
             <div class="modal-header">
-                <h2 class="modal-title" style="font-size: 17px;">Share Hassan Quote Card</h2>
+                <h2 class="modal-title" style="font-size: 17px;">Share Quote Card</h2>
                 <p class="modal-desc">Post to WhatsApp Status, Instagram Story, or send to a friend.</p>
             </div>
             <div class="share-card-preview-wrap">
                 <canvas id="quote-card-canvas" class="share-card-preview-canvas" width="1080" height="1350"></canvas>
             </div>
             <button type="button" class="form-btn" onclick="shareQuoteCardImage()">
-                📲 Share Story / Status
+                Share Story / Status
             </button>
-            <button type="button" class="form-btn" onclick="downloadQuoteCardImage()"
-                style="background: rgba(255, 255, 255, 0.08); color: #ffffff; border: 1px solid var(--border);">
-                ⬇ Save PNG Image
+            <button type="button" class="form-btn secondary-btn" onclick="downloadQuoteCardImage()">
+                Save PNG Image
             </button>
         </div>
     </div>
@@ -2714,7 +2317,7 @@
             trialQuestionsUsed: 0,
             maxFreeTrial: __FREE_TRIAL_QUESTIONS__,
             currentTier: 'trial',
-            selectedPlan: 'pro',
+            selectedPlan: 'starter',
             memorySummary: '',
             referralCode: 'HASSAN-XXXX',
             isSubscribed: false,
@@ -2904,9 +2507,22 @@
             }
         }
 
-        // Close drawer/modals on Escape key
+        const UPGRADE_DIAMOND_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z"/></svg>';
+
+        function closeAllFeedbackPopovers() {
+            document.querySelectorAll('.feedback-popover.open').forEach(el => el.classList.remove('open'));
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.feedback-anchor-wrap')) {
+                closeAllFeedbackPopovers();
+            }
+        });
+
+        // Close drawer/modals/popovers on Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                closeAllFeedbackPopovers();
                 toggleDrawer(false);
                 closePaywallModal();
                 closeReferralModal();
@@ -3056,7 +2672,6 @@
         function updateGuestPreviewUI() {
             const ticker = document.getElementById('trial-ticker-bar');
             const countLabel = document.getElementById('trial-count-label');
-            const fillBar = document.getElementById('trial-progress-bar');
             const badge = document.getElementById('plan-badge-pill');
             const tryBtn = document.getElementById('ob-try-preview-btn');
             if (tryBtn) {
@@ -3064,17 +2679,16 @@
             }
             if (badge) {
                 badge.className = 'badge-pill trial';
-                badge.innerHTML = '🔐 Sign In';
+                badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Sign in</span>`;
             }
             if (ticker && countLabel) {
                 ticker.style.display = 'flex';
-                if (fillBar && fillBar.parentElement) fillBar.parentElement.style.display = 'none';
                 if (APP_STATE.guestPreviewUsed) {
                     ticker.classList.add('expired');
-                    countLabel.innerHTML = `✨ <strong>Free preview used</strong> • <span style="text-decoration: underline; cursor: pointer; color: #4ade80; font-weight: 700;" onclick="openAuthModal()">Sign in with Google for __FREE_TRIAL_QUESTIONS__ Free Messages ➔</span>`;
+                    countLabel.innerHTML = `Free preview used · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openAuthModal()">Sign in for __FREE_TRIAL_QUESTIONS__ free messages</span>`;
                 } else {
                     ticker.classList.remove('expired');
-                    countLabel.innerHTML = `✨ <strong>1 Free Preview</strong> (type or 🎙️ speak) • <span style="text-decoration: underline; cursor: pointer; color: #4ade80; font-weight: 700;" onclick="openAuthModal()">Sign in for __FREE_TRIAL_QUESTIONS__ Free</span>`;
+                    countLabel.innerHTML = `1 free preview · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openAuthModal()">Sign in for __FREE_TRIAL_QUESTIONS__ free</span>`;
                 }
             }
         }
@@ -3083,21 +2697,13 @@
             const messagesBox = document.getElementById('chat-messages-flow');
             messagesBox.innerHTML = '<div class="date-divider">Today</div>';
             APP_STATE.lastRenderedDateKey = getPktDateKey(new Date());
+            const chips = document.getElementById('quick-topics-row');
+            if (chips) chips.classList.remove('in-chat');
             const welcomeHtml = `
         <div class="msg-row ai">
-            <div class="msg-avatar"><img src="/static/hassan_avatar.jpg" alt="Hassan AI" loading="eager"></div>
             <div class="msg-bubble">
-                <p>Assalamu Alaikum!</p>
-                <p>Seedhi baat karte hain — aaj kal kya chal raha hai? Career, routine, fitness, ya koi cheez dimagh mein atki hui hai?</p>
-                <p>Type your question below or tap the <strong>🎙️ mic button</strong> to speak in Urdu or English — <strong>try your first message free right now</strong> without signing in.</p>
-                <div style="margin-top: 10px; display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" onclick="openDemoVideoModal()" style="background:rgba(255,255,255,0.06); border:1px solid var(--border); color:#e4e4e7; border-radius:8px; padding:6px 11px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">▶ Watch 35s Demo</button>
-                    <button type="button" onclick="openAuthModal()" style="background:rgba(34,197,94,0.14); border:1px solid rgba(34,197,94,0.35); color:#4ade80; border-radius:8px; padding:6px 11px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit;">Sign in for __FREE_TRIAL_QUESTIONS__ Free Messages</button>
-                </div>
-                <div class="msg-meta">
-                    <span>Hassan AI • Digital Mentor</span>
-                    <span>Just now</span>
-                </div>
+                <p>Assalamu Alaikum. Seedhi baat karte hain — aaj kal kya chal raha hai? Career, routine, fitness, ya koi cheez dimagh mein atki hui hai?</p>
+                <p style="color: var(--text-secondary); font-size: 14.5px;">Type below or tap the mic to speak in Urdu or English — try your first message free right now.</p>
             </div>
         </div>
     `;
@@ -3288,6 +2894,8 @@
             messagesBox.innerHTML = '';
             APP_STATE.lastRenderedDateKey = '';
             APP_STATE.renderedMessageIds = new Set();
+            const chips = document.getElementById('quick-topics-row');
+            if (chips) chips.classList.add('in-chat');
 
             for (const m of messages) {
                 const uiRole = m.role === 'user' ? 'user' : 'ai';
@@ -3395,21 +3003,19 @@
 
             if (sbName) sbName.textContent = APP_STATE.userName || 'Guest User';
             if (sbAuth) {
-                if (APP_STATE.authProvider === 'google') {
-                    sbAuth.innerHTML = `<span style="color:#38bdf8; font-weight:600;">✓ Google Verified${APP_STATE.displayPhone ? ' • ' + escapeHtml(APP_STATE.displayPhone) : ''}</span>`;
-                } else if (APP_STATE.userEmail) {
-                    sbAuth.innerHTML = `<span style="color:var(--accent-green); font-weight:600;">✓ ${escapeHtml(APP_STATE.displayPhone || APP_STATE.userEmail)}</span>`;
+                if (APP_STATE.authProvider === 'google' || APP_STATE.userEmail) {
+                    sbAuth.textContent = APP_STATE.userEmail || APP_STATE.displayPhone || 'Verified';
                 } else {
-                    sbAuth.innerHTML = '<span>⚡ Free Trial</span>';
+                    sbAuth.textContent = 'Free Trial';
                 }
             }
             if (sbAvatar) {
                 if (APP_STATE.avatarUrl && APP_STATE.avatarUrl.startsWith('http')) {
                     sbAvatar.innerHTML = `<img src="${escapeHtml(APP_STATE.avatarUrl)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" alt="Avatar">`;
                 } else if (APP_STATE.userName) {
-                    sbAvatar.textContent = APP_STATE.userName.substring(0, 2).toUpperCase();
+                    sbAvatar.textContent = APP_STATE.userName.substring(0, 1).toUpperCase();
                 } else {
-                    sbAvatar.textContent = 'HF';
+                    sbAvatar.textContent = 'H';
                 }
             }
         }
@@ -3423,37 +3029,32 @@
             location.reload();
         }
 
-        // ── Welcome Message (Natural, Human & Personal) ────────────────
+        // ── Welcome Message (Clean, Calm, Human) ───────────────────────
         function injectInitialWelcome(name) {
             const messagesBox = document.getElementById('chat-messages-flow');
             messagesBox.innerHTML = '<div class="date-divider">Today</div>';
             APP_STATE.lastRenderedDateKey = getPktDateKey(new Date());
+            const chips = document.getElementById('quick-topics-row');
+            if (chips) chips.classList.remove('in-chat');
 
             const displayName = (name || '').trim() || 'friend';
             const expiryLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
             const trialNote = APP_STATE.isSubscribed
                 ? (APP_STATE.currentTier === 'starter'
                     ? (expiryLabel
-                        ? `<p style="font-size: 12px; color: #38bdf8; margin-top: 6px; font-weight: 600;">⚡ __STARTER_DAYS__-Day Starter Pass Active — Unlimited chats until ${escapeHtml(expiryLabel)} (upgrade to 30-Day Full Access anytime).</p>`
-                        : `<p style="font-size: 12px; color: #38bdf8; margin-top: 6px; font-weight: 600;">⚡ __STARTER_DAYS__-Day Starter Pass Active — Unlimited chats unlocked.</p>`)
+                        ? `<p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">__STARTER_DAYS__-Day Pass active until ${escapeHtml(expiryLabel)}.</p>`
+                        : `<p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">__STARTER_DAYS__-Day Pass active — unlimited chats.</p>`)
                     : (expiryLabel
-                        ? `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats until ${escapeHtml(expiryLabel)}.</p>`
-                        : `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats unlocked.</p>`))
-                : `<p style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">You have <strong>${APP_STATE.maxFreeTrial} free messages</strong> to try it out — passes start at PKR __STARTER_PRICE__ (__STARTER_DAYS__ days) or PKR __MONTHLY_PRICE__/month.</p>`;
+                        ? `<p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Full Access active until ${escapeHtml(expiryLabel)}.</p>`
+                        : `<p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Full Access active — unlimited chats.</p>`))
+                : `<p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">${APP_STATE.maxFreeTrial} free messages included · Unlimited pass __STARTER_PRICE__ Rs <span style="font-size: 11.5px;">(__STARTER_DAYS__ days)</span></p>`;
 
             const welcomeHtml = `
         <div class="msg-row ai">
-            <div class="msg-avatar"><img src="/static/hassan_avatar.jpg" alt="Hassan AI" loading="eager"></div>
             <div class="msg-bubble">
-                <p>Assalamu Alaikum <strong>${escapeHtml(displayName)}</strong>!</p>
-                <p>Good to have you here. Seedhi baat karte hain — aaj kal kya chal raha hai? Career, confidence, family pressure, fitness, ya koi cheez dimagh mein atki hui hai?</p>
-                <p>Bina hesitate kiye Urdu ya English mein likh do (ya 🎙️ mic tap kar ke bol do) — seedhi, honest baat karte hain.</p>
+                <p>Assalamu Alaikum <strong>${escapeHtml(displayName)}</strong>. Seedhi baat karte hain — aaj kal kya chal raha hai? Career, confidence, family pressure, fitness, ya koi cheez dimagh mein atki hui hai?</p>
+                <p>Urdu ya English mein likh do, ya mic tap kar ke bol do.</p>
                 ${trialNote}
-
-                <div class="msg-meta">
-                    <span>Hassan AI • Digital Mentor</span>
-                    <span>Just now</span>
-                </div>
             </div>
         </div>
     `;
@@ -3646,20 +3247,19 @@
             if (pill) {
                 if (APP_STATE.authenticated && n >= 1) {
                     pill.style.display = 'inline-flex';
-                    pill.textContent = `🔥 ${n}d`;
+                    pill.textContent = `${n}d`;
                     pill.title = `${n}-day check-in streak (best: ${best}d) — tap for daily check-in`;
                 } else {
                     pill.style.display = 'none';
                 }
             }
             if (checkinBtn) {
-                if (APP_STATE.authenticated && n >= 1) {
-                    checkinBtn.textContent = APP_STATE.checkedInToday
-                        ? `🔥 Daily Check-In (✓ ${n}d streak)`
-                        : `🔥 Daily Check-In (${n}d streak)`;
-                } else {
-                    checkinBtn.textContent = '🔥 Daily Check-In';
-                }
+                const labelSpan = checkinBtn.querySelector('span');
+                const txt = (APP_STATE.authenticated && n >= 1)
+                    ? (APP_STATE.checkedInToday ? `Daily Check-In (${n}d ✓)` : `Daily Check-In (${n}d)`)
+                    : 'Daily Check-In';
+                if (labelSpan) labelSpan.textContent = txt;
+                else checkinBtn.textContent = txt;
             }
         }
 
@@ -3723,14 +3323,59 @@
             AI_REPLY_STORE.set(key, { text: String(content || ''), msgId: msgId || null, rating: null });
             return `
                 <div class="msg-actions-bar" data-reply-key="${key}">
-                    <button type="button" class="msg-action-btn" data-rate="up" onclick="rateAiReply('${key}', 'up', this)" title="Helpful reply">👍</button>
-                    <button type="button" class="msg-action-btn" data-rate="down" onclick="rateAiReply('${key}', 'down', this)" title="Could be better">👎</button>
-                    <button type="button" class="msg-action-btn" onclick="copyAiReply('${key}', this)" title="Copy reply">📋 Copy</button>
-                    <button type="button" class="msg-action-btn share-card-btn" onclick="openShareCardModal('${key}')" title="Generate shareable Hassan Quote Card">📸 Share Card</button>
+                    <button type="button" class="msg-icon-btn" onclick="copyAiReply('${key}', this)" aria-label="Copy response" title="Copy">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                    <div class="feedback-anchor-wrap">
+                        <button type="button" class="msg-icon-btn feedback-trigger-btn" onclick="toggleFeedbackPopover('${key}', event, this)" aria-label="Rate response" title="Rate response">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M7 10v12"></path>
+                                <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path>
+                            </svg>
+                        </button>
+                        <div class="feedback-popover" id="fb-pop-${key}" role="group" aria-label="Response feedback">
+                            <button type="button" class="feedback-popover-item" data-rate="up" onclick="rateAiReply('${key}', 'up', this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M7 10v12"></path>
+                                    <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"></path>
+                                </svg>
+                                <span>Good response</span>
+                            </button>
+                            <button type="button" class="feedback-popover-item" data-rate="down" onclick="rateAiReply('${key}', 'down', this)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17 14V2"></path>
+                                    <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path>
+                                </svg>
+                                <span>Bad response</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="msg-icon-btn" onclick="openShareCardModal('${key}')" aria-label="Share quote card" title="Share">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                            <polyline points="16 6 12 2 8 6"></polyline>
+                            <line x1="12" y1="2" x2="12" y2="15"></line>
+                        </svg>
+                    </button>
                 </div>`;
         }
 
+        function toggleFeedbackPopover(replyKey, ev, triggerBtn) {
+            if (ev) ev.stopPropagation();
+            const pop = document.getElementById('fb-pop-' + replyKey);
+            if (!pop) return;
+            const wasOpen = pop.classList.contains('open');
+            closeAllFeedbackPopovers();
+            if (!wasOpen) {
+                pop.classList.add('open');
+            }
+        }
+
         async function rateAiReply(replyKey, rating, btnEl) {
+            closeAllFeedbackPopovers();
             const entry = AI_REPLY_STORE.get(replyKey);
             if (!entry) return;
             if (!APP_STATE.authenticated) {
@@ -3739,12 +3384,11 @@
             }
             const bar = btnEl ? btnEl.closest('.msg-actions-bar') : null;
             if (bar) {
-                bar.querySelectorAll('[data-rate]').forEach(b => {
-                    b.classList.remove('active-up', 'active-down');
-                });
-            }
-            if (btnEl) {
-                btnEl.classList.add(rating === 'up' ? 'active-up' : 'active-down');
+                const trig = bar.querySelector('.feedback-trigger-btn');
+                if (trig) {
+                    trig.classList.remove('rated-up', 'rated-down');
+                    trig.classList.add(rating === 'up' ? 'rated-up' : 'rated-down');
+                }
             }
             entry.rating = rating;
             try {
@@ -3759,7 +3403,7 @@
                     })
                 });
                 if (res.ok) {
-                    showToast(rating === 'up' ? 'Thanks! Glad that hit home 👍' : 'Noted — we will sharpen this 👎');
+                    showToast(rating === 'up' ? 'Feedback saved — Good response' : 'Feedback saved — We will improve this');
                 }
             } catch (e) { }
         }
@@ -4070,19 +3714,13 @@
                 messagesBox.insertAdjacentHTML('beforeend', `<div class="date-divider">${escapeHtml(formatPktDateDivider(now))}</div>`);
                 APP_STATE.lastRenderedDateKey = dateKey;
             }
-            const timeStr = formatPktClockTime(now);
             const row = document.createElement('div');
             row.className = 'msg-row ai';
             row.innerHTML = `
-                <div class="msg-avatar"><img src="/static/hassan_avatar.jpg" alt="Hassan AI" loading="eager"></div>
                 <div class="msg-bubble">
                     <div class="stream-content"></div>
                     <div class="stream-extra"></div>
                     <div class="stream-actions"></div>
-                    <div class="msg-meta">
-                        <span>Hassan AI • Digital Mentor</span>
-                        <span>${timeStr}</span>
-                    </div>
                 </div>
             `;
             messagesBox.appendChild(row);
@@ -4100,38 +3738,26 @@
                 return '';
             }
             return `
-            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <button class="paywall-chat-action-btn" onclick="openPaywallModal()" style="
-                    width: 100%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 10px;
-                    padding: 13px 18px;
-                    font-family: var(--font-sans);
-                    font-size: 14px;
-                    font-weight: 700;
-                    color: #0b0b0d;
-                    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-                    border: none;
-                    border-radius: var(--radius-md);
-                    cursor: pointer;
-                    box-shadow: 0 4px 18px rgba(34, 197, 94, 0.35);
-                ">
-                    <span style="font-size: 16px;">👑</span>
-                    <span>Unlock Full Access (PKR __MONTHLY_PRICE__/mo)</span>
+            <div class="guest-inline-cta" style="margin-top: 14px;">
+                <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
+                    <span style="font-size: 14px; font-weight: 600; color: var(--text-primary);">Continue unlimited mentorship</span>
+                    <span style="font-size: 15px; font-weight: 700; color: var(--text-primary);">__STARTER_PRICE__ Rs <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">· __STARTER_DAYS__ days</span></span>
+                </div>
+                <button type="button" class="guest-inline-cta-btn" onclick="openPaywallModal()">
+                    Upgrade — __STARTER_PRICE__ Rs
                 </button>
+                <div style="font-size: 11px; color: var(--text-muted); text-align: center;">__STARTER_DAYS__ days unlimited access · Monthly plan also available</div>
             </div>`;
         }
 
         function _buildGuestSignupCardHtml() {
             return `
             <div class="guest-inline-cta">
-                <div style="font-size: 12.5px; color: #e4e4e7; line-height: 1.45;">
-                    <strong style="color:#4ade80;">Want to keep talking?</strong> Sign in with Google in 1 tap to save this chat and unlock <strong>__FREE_TRIAL_QUESTIONS__ more free messages</strong>.
+                <div style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.45;">
+                    <strong style="color: var(--text-primary);">Want to keep talking?</strong> Sign in with Google to save this chat and unlock <strong>__FREE_TRIAL_QUESTIONS__ free messages</strong>.
                 </div>
                 <button type="button" class="guest-inline-cta-btn" onclick="openAuthModal()">
-                    Continue with Google (__FREE_TRIAL_QUESTIONS__ Free Messages) →
+                    Continue with Google →
                 </button>
             </div>`;
         }
@@ -4139,17 +3765,12 @@
         function _buildTrialExhaustedCardHtml() {
             return `
             <div class="guest-inline-cta" style="margin-top: 12px;">
-                <div style="font-size: 12.5px; color: #e4e4e7; line-height: 1.45;">
-                    <strong style="color:#fbbf24;">That was your last free message.</strong> Keep your mentorship &amp; saved progress going — start with a <strong>__STARTER_DAYS__-Day Starter Pass (PKR __STARTER_PRICE__)</strong> or unlock <strong>30-Day Full Access (PKR __MONTHLY_PRICE__/mo)</strong>.
+                <div style="font-size: 13.5px; color: var(--text-secondary); line-height: 1.45;">
+                    <strong style="color: var(--text-primary);">Free trial finished.</strong> Unlock unlimited chats &amp; voice mentorship for <strong>__STARTER_PRICE__ Rs</strong> <span style="font-size: 11.5px; color: var(--text-muted);">(__STARTER_DAYS__ days · Monthly plan available)</span>.
                 </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" onclick="selectPaywallPlan('starter'); openPaywallModal();" style="flex:1; min-width:140px; padding:11px 12px; border-radius:10px; background:rgba(255,255,255,0.09); border:1px solid rgba(34,197,94,0.45); color:#4ade80; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;">
-                        ⚡ __STARTER_DAYS__-Day Pass (PKR __STARTER_PRICE__)
-                    </button>
-                    <button type="button" class="guest-inline-cta-btn" style="flex:1; min-width:140px;" onclick="selectPaywallPlan('pro'); openPaywallModal();">
-                        👑 Full Access (PKR __MONTHLY_PRICE__)
-                    </button>
-                </div>
+                <button type="button" class="guest-inline-cta-btn" onclick="openPaywallModal()">
+                    Upgrade — __STARTER_PRICE__ Rs
+                </button>
             </div>`;
         }
 
@@ -4365,6 +3986,10 @@
         function appendMessageBubble(role, content, createdAtIso = null, msgId = null) {
             const messagesBox = document.getElementById('chat-messages-flow');
             if (msgId) APP_STATE.renderedMessageIds.add(msgId);
+            if (role === 'user') {
+                const chips = document.getElementById('quick-topics-row');
+                if (chips) chips.classList.add('in-chat');
+            }
 
             const msgDate = parseUtcTimestamp(createdAtIso) || new Date();
             const dateKey = getPktDateKey(msgDate);
@@ -4374,62 +3999,22 @@
                 APP_STATE.lastRenderedDateKey = dateKey;
             }
 
-            const timeStr = formatPktClockTime(msgDate);
-
-            let formattedContent = formatMarkdown(content);
-
-            let paywallButtonHtml = '';
-            if (role === 'ai' && (content.includes('free questions are up') || content.includes('reply with your Transaction ID') || content.includes('Unlock **Full Access'))) {
-                paywallButtonHtml = `
-            <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <button class="paywall-chat-action-btn" onclick="openPaywallModal()" style="
-                    width: 100%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 10px;
-                    padding: 13px 18px;
-                    font-family: var(--font-sans);
-                    font-size: 14px;
-                    font-weight: 700;
-                    color: #0b0b0d;
-                    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-                    border: none;
-                    border-radius: var(--radius-md);
-                    cursor: pointer;
-                    box-shadow: 0 4px 18px rgba(34, 197, 94, 0.35);
-                    transition: transform 0.15s ease, box-shadow 0.15s ease;
-                " onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='none'">
-                    <span style="font-size: 16px;">👑</span>
-                    <span>Unlock Full Access (PKR __MONTHLY_PRICE__/mo)</span>
-                </button>
-            </div>
-        `;
-            }
-
+            const formattedContent = formatMarkdown(content);
+            const paywallButtonHtml = role === 'ai' ? _buildPaywallActionHtml(content) : '';
             const aiActionsHtml = (role === 'ai' && !paywallButtonHtml) ? _buildAiActionsBarHtml(content, msgId) : '';
 
             const bubbleHtml = role === 'user' ? `
         <div class="msg-row user">
             <div class="msg-bubble">
                 <div>${formattedContent}</div>
-                <div class="msg-meta">
-                    <span>${timeStr}</span>
-                    <span>✓✓</span>
-                </div>
             </div>
         </div>
     ` : `
         <div class="msg-row ai">
-            <div class="msg-avatar"><img src="/static/hassan_avatar.jpg" alt="Hassan AI" loading="eager"></div>
             <div class="msg-bubble">
                 <div>${formattedContent}</div>
                 ${paywallButtonHtml}
                 ${aiActionsHtml}
-                <div class="msg-meta">
-                    <span>Hassan AI • Digital Mentor</span>
-                    <span>${timeStr}</span>
-                </div>
             </div>
         </div>
     `;
@@ -4445,11 +4030,17 @@
 
             if (isTyping) {
                 typingBox.classList.add('visible');
-                sendBtn.disabled = true;
+                if (sendBtn) {
+                    sendBtn.disabled = true;
+                    sendBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>';
+                }
                 messagesBox.scrollTop = messagesBox.scrollHeight;
             } else {
                 typingBox.classList.remove('visible');
-                sendBtn.disabled = false;
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.innerHTML = '<svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>';
+                }
             }
         }
 
@@ -4457,34 +4048,31 @@
             const used = APP_STATE.trialQuestionsUsed;
             const max = APP_STATE.maxFreeTrial;
             const countLabel = document.getElementById('trial-count-label');
-            const fillBar = document.getElementById('trial-progress-bar');
             const ticker = document.getElementById('trial-ticker-bar');
 
             if (APP_STATE.isSubscribed) {
                 ticker.style.display = 'none';
+                const chatInput = document.getElementById('user-chat-input');
+                if (chatInput) chatInput.placeholder = "Ask Hassan AI";
                 return;
             }
 
             ticker.style.display = 'flex';
             const pct = Math.min((used / max) * 100, 100);
-            fillBar.style.width = pct + '%';
 
             if (pct >= 100) {
                 ticker.classList.add('expired');
-                if (fillBar.parentElement) fillBar.parentElement.style.display = 'none';
-                countLabel.innerHTML = `👑 <strong>Free Trial Ended</strong> • <span style="text-decoration: underline; cursor: pointer; color: #fbbf24; font-weight: 700;" onclick="openPaywallModal()">Starter PKR __STARTER_PRICE__ / Monthly PKR __MONTHLY_PRICE__ ➔</span>`;
+                countLabel.innerHTML = `Free trial ended · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openPaywallModal()">Upgrade for __STARTER_PRICE__ Rs</span> <span style="font-size: 11px;">(__STARTER_DAYS__ days)</span>`;
                 const chatInput = document.getElementById('user-chat-input');
-                if (chatInput) chatInput.placeholder = "Tap Unlock to choose PKR __STARTER_PRICE__ Starter or PKR __MONTHLY_PRICE__ Monthly...";
+                if (chatInput) chatInput.placeholder = "Tap Upgrade (__STARTER_PRICE__ Rs) to continue chatting...";
             } else {
                 ticker.classList.remove('expired');
-                if (fillBar.parentElement) fillBar.parentElement.style.display = 'block';
                 const left = Math.max(0, max - used);
-                fillBar.style.background = left === 1 ? '#f59e0b' : 'var(--accent-green)';
                 countLabel.innerHTML = left === 1
-                    ? `⚡ <strong>1 free question left</strong> (${used} of ${max} used)`
-                    : `Free Trial: <strong>${used} of ${max}</strong> questions used`;
+                    ? `<strong style="color: var(--text-primary);">1 free message left</strong> (${used} of ${max} used)`
+                    : `${left} of ${max} free messages left`;
                 const chatInput = document.getElementById('user-chat-input');
-                if (chatInput) chatInput.placeholder = "Write or tap 🎙️ to speak...";
+                if (chatInput) chatInput.placeholder = "Ask Hassan AI";
             }
         }
 
@@ -4492,55 +4080,80 @@
             const badge = document.getElementById('plan-badge-pill');
             const subBanner = document.getElementById('sidebar-active-sub-banner');
             const memCta = document.getElementById('sidebar-membership-cta');
+            const sbPrice = document.getElementById('sidebar-plan-price');
+            const sbCond = document.getElementById('sidebar-plan-cond');
             if (APP_STATE.isSubscribed) {
                 const isStarter = (tier || APP_STATE.currentTier) === 'starter';
                 const expLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
                 if (isStarter) {
                     badge.className = 'badge-pill starter';
-                    badge.innerHTML = '⚡ __STARTER_DAYS__-Day Pass';
+                    badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>__STARTER_DAYS__-Day Pass</span>`;
                     if (subBanner) {
                         subBanner.textContent = expLabel
-                            ? `⚡ __STARTER_DAYS__-Day Starter Active • Valid until ${expLabel}`
-                            : '⚡ __STARTER_DAYS__-Day Starter Active • Unlimited Chats';
+                            ? `__STARTER_DAYS__-Day Starter Active · Until ${expLabel}`
+                            : '__STARTER_DAYS__-Day Starter Active · Unlimited';
                         subBanner.style.display = 'block';
                     }
-                    if (memCta) memCta.textContent = '👑 Upgrade to 30-Day Monthly (PKR __MONTHLY_PRICE__)';
+                    if (sbPrice) sbPrice.textContent = '__MONTHLY_PRICE__ Rs';
+                    if (sbCond) sbCond.textContent = '30 days · Monthly upgrade';
+                    if (memCta) memCta.textContent = 'Upgrade to Monthly — __MONTHLY_PRICE__ Rs';
                 } else {
                     badge.className = 'badge-pill pro';
-                    badge.innerHTML = '👑 Full Access';
+                    badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Full Access</span>`;
                     if (subBanner) {
                         subBanner.textContent = expLabel
-                            ? `👑 Full Access Active • Valid until ${expLabel}`
-                            : '👑 Full Access Active • Unlimited Chats';
+                            ? `Full Access Active · Until ${expLabel}`
+                            : 'Full Access Active · Unlimited';
                         subBanner.style.display = 'block';
                     }
-                    if (memCta) memCta.textContent = '👑 Extend / Renew Pass';
+                    if (sbPrice) sbPrice.textContent = '__MONTHLY_PRICE__ Rs';
+                    if (sbCond) sbCond.textContent = '30 days · Full Access';
+                    if (memCta) memCta.textContent = 'Extend / Renew Pass';
                 }
             } else {
                 badge.className = 'badge-pill trial';
-                badge.innerHTML = '⚡ Free Trial';
+                badge.innerHTML = `${UPGRADE_DIAMOND_SVG}<span>Upgrade</span>`;
                 if (subBanner) subBanner.style.display = 'none';
-                if (memCta) memCta.textContent = '💳 Unlock Pass (From PKR __STARTER_PRICE__)';
+                if (sbPrice) sbPrice.textContent = '__STARTER_PRICE__ Rs';
+                if (sbCond) sbCond.textContent = '__STARTER_DAYS__ days · Monthly available';
+                if (memCta) memCta.textContent = 'Unlock Pass — __STARTER_PRICE__ Rs';
             }
         }
 
-        // ── Modals & Actions (2-Plan Selector + Normalized Pakistani Phone Linked on Payment) ──
+        // ── Weekly / Monthly Subscription Switcher (Defaults to Weekly = 300 Rs / 7 days) ──
         function selectPaywallPlan(plan) {
-            const clean = plan === 'starter' ? 'starter' : 'pro';
+            const clean = plan === 'pro' ? 'pro' : 'starter';
             APP_STATE.selectedPlan = clean;
             const cStarter = document.getElementById('plan-card-starter');
             const cPro = document.getElementById('plan-card-pro');
+            const heroPrice = document.getElementById('paywall-hero-price');
+            const heroCond = document.getElementById('paywall-hero-condition');
             const bankTitle = document.getElementById('paywall-bank-amount-title');
             const subBtn = document.getElementById('paywall-submit-btn');
-            const priceLabel = clean === 'starter' ? 'PKR __STARTER_PRICE__' : 'PKR __MONTHLY_PRICE__';
+            const isStarter = clean === 'starter';
+            const rsLabel = isStarter ? '__STARTER_PRICE__ Rs' : '__MONTHLY_PRICE__ Rs';
 
-            if (cStarter) cStarter.classList.toggle('selected', clean === 'starter');
-            if (cPro) cPro.classList.toggle('selected', clean === 'pro');
+            if (cStarter) {
+                cStarter.classList.toggle('selected', isStarter);
+                cStarter.setAttribute('aria-selected', isStarter ? 'true' : 'false');
+            }
+            if (cPro) {
+                cPro.classList.toggle('selected', !isStarter);
+                cPro.setAttribute('aria-selected', !isStarter ? 'true' : 'false');
+            }
+            if (heroPrice) {
+                heroPrice.textContent = rsLabel;
+            }
+            if (heroCond) {
+                heroCond.textContent = isStarter
+                    ? '__STARTER_DAYS__ days • Unlimited chats & voice notes'
+                    : '30 days • Full Access monthly mentorship';
+            }
             if (bankTitle) {
-                bankTitle.textContent = `SEND ${priceLabel} VIA EASYPAISA / ALLIED BANK / RAAST:`;
+                bankTitle.textContent = `SEND ${rsLabel} VIA EASYPAISA / ALLIED BANK / RAAST:`;
             }
             if (subBtn && !subBtn.disabled) {
-                subBtn.textContent = `✓ Submit Payment for Verification (${priceLabel})`;
+                subBtn.textContent = `Submit Payment — ${rsLabel}`;
             }
         }
 
@@ -4550,10 +4163,11 @@
                 return;
             }
             showModalError('paywall-error-box', '');
-            selectPaywallPlan(APP_STATE.selectedPlan || 'pro');
+            const defaultTab = (APP_STATE.isSubscribed && APP_STATE.currentTier === 'starter') ? 'pro' : 'starter';
+            selectPaywallPlan(defaultTab);
             const descEl = document.getElementById('paywall-modal-desc');
             if (descEl && APP_STATE.memorySummary) {
-                descEl.innerHTML = `Your conversation &amp; personal goals are saved. Pick <strong>__STARTER_DAYS__-Day Starter (PKR __STARTER_PRICE__)</strong> or <strong>30-Day Full Access (PKR __MONTHLY_PRICE__)</strong> to keep going with zero limits.`;
+                descEl.innerHTML = 'Your conversation &amp; personal goals are saved. Switch between Weekly and Monthly anytime.';
             }
             const phoneInput = document.getElementById('paywall-phone-input');
             if (phoneInput && APP_STATE.displayPhone && !phoneInput.value) {
@@ -4624,11 +4238,11 @@
                 const isStarter = APP_STATE.selectedPlan === 'starter';
                 const planToken = isStarter ? 'STARTER' : 'PRO';
                 const planHuman = isStarter
-                    ? '__STARTER_DAYS__-Day Starter — PKR __STARTER_PRICE__'
-                    : 'Full Access — PKR __MONTHLY_PRICE__/mo';
+                    ? '__STARTER_PRICE__ Rs (__STARTER_DAYS__ days)'
+                    : '__MONTHLY_PRICE__ Rs (30 days)';
                 const command = `TRX: ${trx} ${planToken}`;
                 closePaywallModal();
-                appendMessageBubble('user', `Payment submitted: ${trx} (${planHuman})`);
+                appendMessageBubble('user', `Payment submitted: ${trx} — ${planHuman}`);
                 setTypingState(true);
 
                 const res = await fetch('/api/chat', {
@@ -4653,8 +4267,8 @@
                 showModalError('paywall-error-box', 'Error submitting payment. Please try again.');
             } finally {
                 btn.disabled = false;
-                const priceLabel = APP_STATE.selectedPlan === 'starter' ? 'PKR __STARTER_PRICE__' : 'PKR __MONTHLY_PRICE__';
-                btn.textContent = `✓ Submit Payment for Verification (${priceLabel})`;
+                const rsLabel = APP_STATE.selectedPlan === 'starter' ? '__STARTER_PRICE__ Rs' : '__MONTHLY_PRICE__ Rs';
+                btn.textContent = `Submit Payment — ${rsLabel}`;
             }
         }
 
@@ -4791,9 +4405,12 @@
             let out = escapeHtml(text);
             out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
             out = out.replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/g, '$1<em style="color:var(--text-secondary);">$2</em>');
-            out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
-            out = out.replace(/\n/g, '<br>');
-            return out;
+            out = out.replace(/`([^`]+)`/g, '<code style="background:var(--bg-subtle);padding:1px 5px;border-radius:5px;font-size:0.92em;">$1</code>');
+            const paras = out.split(/\n{2,}/);
+            if (paras.length > 1) {
+                return paras.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+            }
+            return out.replace(/\n/g, '<br>');
         }
 
         function escapeHtml(string) {

@@ -1677,6 +1677,19 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertEqual(database.get_user_by_identifier(s_uid)["tier"], "pro")
         self.assertEqual(database.get_user_by_identifier(referrer["phone_number"])["referral_count"], 1)
 
+        # 6. Clean ChatGPT-style light UI + Weekly/Monthly switcher defaulting to 300 Rs (7 days)
+        r_ui = self.client.get("/")
+        self.assertEqual(r_ui.status_code, 200)
+        self.assertIn('<meta name="theme-color" content="#ffffff">', r_ui.text)
+        self.assertIn("selectedPlan: 'starter'", r_ui.text)
+        self.assertIn('id="paywall-hero-price">300 Rs</div>', r_ui.text)
+        self.assertIn("7 days", r_ui.text)
+        self.assertIn("Weekly", r_ui.text)
+        self.assertIn("Monthly", r_ui.text)
+        self.assertIn("Good response", r_ui.text)
+        self.assertIn("Bad response", r_ui.text)
+        self.assertIn('placeholder="Ask Hassan AI"', r_ui.text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

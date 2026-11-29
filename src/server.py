@@ -1242,8 +1242,8 @@ async def pwa_manifest():
         "description": "Direct mindset, career, discipline & life mentor trained on Hassan Ali Farrukh's real reels.",
         "start_url": "/",
         "display": "standalone",
-        "background_color": "#0b0b0d",
-        "theme_color": "#0b0b0d",
+        "background_color": "#ffffff",
+        "theme_color": "#ffffff",
         "orientation": "portrait",
         "icons": [
             {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable"},
