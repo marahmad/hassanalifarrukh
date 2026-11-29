@@ -291,6 +291,248 @@
             white-space: nowrap;
         }
 
+        /* ChatGPT-Style Sidebar Conversations List (Pinned + Recent) */
+        .drawer-chats-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+        }
+
+        .drawer-section-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 6px 10px 3px;
+            letter-spacing: 0.1px;
+        }
+
+        .drawer-chat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .drawer-chat-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            border-radius: 12px;
+            transition: background-color 140ms ease;
+        }
+
+        .drawer-chat-item.active {
+            background: var(--bg-subtle);
+        }
+
+        .drawer-chat-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 6px 9px 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 12px;
+        }
+
+        .drawer-chat-main svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            color: var(--text-muted);
+        }
+
+        .drawer-chat-item.active .drawer-chat-main {
+            font-weight: 600;
+        }
+
+        .drawer-chat-item.active .drawer-chat-main svg {
+            color: var(--text-primary);
+        }
+
+        .drawer-chat-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .drawer-chat-more-btn {
+            width: 30px;
+            height: 30px;
+            margin-right: 4px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 140ms ease, color 140ms ease;
+        }
+
+        .drawer-chat-more-btn:active {
+            background: rgba(0, 0, 0, 0.06);
+            color: var(--text-primary);
+        }
+
+        .drawer-chat-menu {
+            position: absolute;
+            right: 8px;
+            top: calc(100% + 2px);
+            z-index: 40;
+            min-width: 138px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .drawer-chat-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: none;
+            background: transparent;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .drawer-chat-menu-item.danger {
+            color: var(--danger);
+        }
+
+        /* Native <dialog> Modals (Saved Memory & Rename Chat — Modern Web Standards) */
+        dialog.native-modal {
+            margin: auto;
+            padding: 0;
+            border: none;
+            background: transparent;
+            max-width: calc(100vw - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow: visible;
+        }
+
+        dialog.native-modal[open] {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        dialog.native-modal:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog.native-modal::backdrop {
+            background: rgba(0, 0, 0, 0.36);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
+        .native-dialog-card {
+            width: min(410px, calc(100vw - 32px));
+            max-height: calc(100dvh - 36px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 22px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            position: relative;
+        }
+
+        .native-dialog-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.25px;
+            color: var(--text-primary);
+            padding-right: 32px;
+        }
+
+        .native-dialog-desc {
+            margin: 0;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .memory-textarea {
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            padding: 12px 13px;
+            border-radius: 14px;
+            border: 1px solid var(--border-strong);
+            background: #fafafa;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 1.55;
+            outline: none;
+            transition: border-color 140ms ease, background-color 140ms ease;
+        }
+
+        .memory-textarea:focus {
+            border-color: var(--text-primary);
+            background: #ffffff;
+        }
+
+        .memory-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .native-dialog-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .native-dialog-actions .form-btn {
+            flex: 1;
+        }
+
+        .form-btn.danger-btn {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid rgba(220, 38, 38, 0.18);
+        }
+
         /* Membership Pass Card in Drawer */
         .membership-card {
             background: #f7f7f8;
@@ -1869,7 +2111,11 @@
 
         /* Gate ALL hover styles behind capability media query (no stuck mobile hover) */
         @media (hover: hover) and (pointer: fine) {
+
             .drawer-nav-item:hover,
+            .drawer-chat-item:hover,
+            .drawer-chat-menu-item:hover,
+            .drawer-chat-more-btn:hover,
             .drawer-account-trigger:hover,
             .drawer-signout-btn:hover,
             .feedback-popover-item:hover,
@@ -1879,6 +2125,11 @@
             .msg-icon-btn:hover {
                 background: var(--bg-subtle);
                 color: var(--text-primary);
+            }
+
+            .drawer-chat-menu-item.danger:hover {
+                background: #fef2f2;
+                color: #dc2626;
             }
 
             .topic-chip:hover {
@@ -1905,6 +2156,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
+
             .sidebar,
             .modal-card,
             .msg-row,
@@ -1974,7 +2226,8 @@
                     </div>
                     <div class="user-meta-info">
                         <div class="user-meta-name" id="sidebar-user-name">Sign in</div>
-                        <div class="user-meta-auth" id="sidebar-user-auth">Unlock __FREE_TRIAL_QUESTIONS__ free messages</div>
+                        <div class="user-meta-auth" id="sidebar-user-auth">Unlock __FREE_TRIAL_QUESTIONS__ free messages
+                        </div>
                         <span id="session-status-text" style="display:none;">Hassan Ali Farrukh · Digital Mentor</span>
                     </div>
                     <span class="drawer-account-chevron" id="drawer-account-chevron" aria-hidden="true">
@@ -1985,8 +2238,8 @@
                     </span>
                 </button>
                 <button type="button" class="drawer-close-btn" onclick="toggleDrawer(false)" aria-label="Close Menu">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" aria-hidden="true">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
@@ -2003,15 +2256,6 @@
                     </svg>
                     <span>New chat</span>
                 </button>
-                <button type="button" id="sidebar-restore-history-btn" class="drawer-nav-item" style="display:none;"
-                    onclick="toggleDrawer(false); restoreFullHistory();">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="1 4 1 10 7 10"></polyline>
-                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                    </svg>
-                    <span>Previous chat</span>
-                </button>
                 <button type="button" id="sidebar-checkin-btn" class="drawer-nav-item"
                     onclick="toggleDrawer(false); triggerDailyCheckIn();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -2020,6 +2264,16 @@
                         <polyline points="12 7 12 12 15.5 14"></polyline>
                     </svg>
                     <span>Daily Check-In</span>
+                </button>
+                <button type="button" id="sidebar-memory-btn" class="drawer-nav-item"
+                    onclick="toggleDrawer(false); openMemoryDialog();">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v2.5A1.5 1.5 0 0 0 10 19h4a1.5 1.5 0 0 0 1.5-1.5V15c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7z"></path>
+                        <line x1="9.5" y1="22" x2="14.5" y2="22"></line>
+                    </svg>
+                    <span>Saved Memory</span>
+                    <span class="drawer-nav-badge" id="sidebar-memory-badge" style="display:none;">Active</span>
                 </button>
                 <button type="button" class="drawer-nav-item" onclick="toggleDrawer(false); openDemoVideoModal();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -2042,6 +2296,10 @@
                 </button>
             </div>
 
+            <!-- ChatGPT-Style Multi-Conversation History List (Pinned + Recent) -->
+            <div class="drawer-chats-section" id="drawer-chats-section" style="display:none;" aria-label="Your conversations">
+            </div>
+
             <!-- Subscription Card (Defaults to 300 Rs / 7 days; Monthly switchable in modal) -->
             <div class="membership-card">
                 <div class="membership-header">
@@ -2051,7 +2309,8 @@
                     </div>
                     <div class="membership-price-wrap">
                         <span class="membership-price" id="sidebar-plan-price">__STARTER_PRICE__ Rs</span>
-                        <span class="membership-cond" id="sidebar-plan-cond">__STARTER_DAYS__ days · Monthly available</span>
+                        <span class="membership-cond" id="sidebar-plan-cond">__STARTER_DAYS__ days · Monthly
+                            available</span>
                     </div>
                 </div>
                 <div id="sidebar-active-sub-banner"
@@ -2067,17 +2326,20 @@
                         <div class="quick-pay-item">
                             <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <button type="button" class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
+                            <button type="button" class="copy-pill"
+                                onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
                         </div>
                         <div class="quick-pay-item">
                             <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <button type="button" class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
+                            <button type="button" class="copy-pill"
+                                onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
                         </div>
                         <div class="quick-pay-item">
                             <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <button type="button" class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
+                            <button type="button" class="copy-pill"
+                                onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
                         </div>
                     </div>
                 </details>
@@ -2087,8 +2349,8 @@
             <div class="drawer-bottom-area">
                 <div class="drawer-about-card">
                     <div class="drawer-about-head">
-                        <img src="/static/hassan_avatar.jpg" alt="" width="24" height="24"
-                            fetchpriority="low" decoding="async" class="drawer-about-avatar" aria-hidden="true">
+                        <img src="/static/hassan_avatar.jpg" alt="" width="24" height="24" fetchpriority="low"
+                            decoding="async" class="drawer-about-avatar" aria-hidden="true">
                         <span class="drawer-about-name">Hassan Ali Farrukh</span>
                         <span class="drawer-about-role">· Digital Mentor</span>
                     </div>
@@ -2100,8 +2362,8 @@
                         <span>Available 24/7 · Urdu &amp; English</span>
                     </div>
                 </div>
-                <button type="button" id="drawer-account-action-btn" class="drawer-signout-btn"
-                    title="Sign out" aria-label="Sign out" onclick="handleDrawerAccountAction()">
+                <button type="button" id="drawer-account-action-btn" class="drawer-signout-btn" title="Sign out"
+                    aria-label="Sign out" onclick="handleDrawerAccountAction()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -2118,8 +2380,8 @@
             <!-- Floating Top Header (Screenshot 1 & 3) -->
             <header class="chat-header">
                 <div class="header-left">
-                    <button type="button" class="hamburger-btn" id="header-hamburger-trigger" onclick="toggleDrawer(true)"
-                        aria-label="Open Menu">
+                    <button type="button" class="hamburger-btn" id="header-hamburger-trigger"
+                        onclick="toggleDrawer(true)" aria-label="Open Menu">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" aria-hidden="true">
                             <line x1="5" y1="9" x2="19" y2="9"></line>
@@ -2129,8 +2391,8 @@
 
                     <button type="button" id="header-profile-pill" class="header-profile-pill"
                         onclick="toggleDrawer(true)" aria-label="Hassan Ali Farrukh — open profile and plans">
-                        <img src="/static/hassan_avatar.jpg" alt="" width="32" height="32"
-                            decoding="async" class="header-profile-avatar" aria-hidden="true">
+                        <img src="/static/hassan_avatar.jpg" alt="" width="32" height="32" decoding="async"
+                            class="header-profile-avatar" aria-hidden="true">
                         <span class="header-profile-name">Hassan Ali Farrukh</span>
                     </button>
                 </div>
@@ -2235,7 +2497,8 @@
                                 <span class="voice-rec-dot"></span>
                                 <span id="voice-rec-timer">Recording 0:00</span>
                             </div>
-                            <button type="button" class="voice-cancel-btn" onclick="cancelVoiceRecording()">Cancel</button>
+                            <button type="button" class="voice-cancel-btn"
+                                onclick="cancelVoiceRecording()">Cancel</button>
                         </div>
                         <button type="button" id="mic-record-btn" class="mic-button" onclick="toggleVoiceRecording()"
                             aria-label="Send voice message">
@@ -2247,9 +2510,11 @@
                                 <line x1="8" y1="23" x2="16" y2="23"></line>
                             </svg>
                         </button>
-                        <button type="button" id="send-msg-btn" class="send-button idle" onclick="handleSendOrStopAction()" aria-label="Send message">
+                        <button type="button" id="send-msg-btn" class="send-button idle"
+                            onclick="handleSendOrStopAction()" aria-label="Send message">
                             <svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
                                 <line x1="12" y1="19" x2="12" y2="5"></line>
                                 <polyline points="5 12 12 5 19 12"></polyline>
                             </svg>
@@ -2274,7 +2539,9 @@
                 </div>
                 <h2 class="modal-title">Sign in to Hassan AI</h2>
                 <p class="modal-desc">
-                    Straight-talk guidance on discipline, career, mindset, and life — grounded in Hassan Ali Farrukh's real talks. Sign in with Google to save your chats and unlock __FREE_TRIAL_QUESTIONS__ free messages.
+                    Straight-talk guidance on discipline, career, mindset, and life — grounded in Hassan Ali Farrukh's
+                    real talks. Sign in with Google to save your chats and unlock __FREE_TRIAL_QUESTIONS__ free
+                    messages.
                 </p>
             </div>
 
@@ -2360,30 +2627,36 @@
             <!-- Single Focal Price Display -->
             <div class="plan-hero-card">
                 <div class="plan-hero-price" id="paywall-hero-price">__STARTER_PRICE__ Rs</div>
-                <div class="plan-hero-condition" id="paywall-hero-condition">__STARTER_DAYS__ days • Unlimited chats &amp; voice notes</div>
+                <div class="plan-hero-condition" id="paywall-hero-condition">__STARTER_DAYS__ days • Unlimited chats
+                    &amp; voice notes</div>
             </div>
 
             <div class="paywall-bank-box">
-                <div class="paywall-bank-title" id="paywall-bank-amount-title">SEND __STARTER_PRICE__ Rs VIA EASYPAISA / ALLIED BANK / RAAST:</div>
+                <div class="paywall-bank-title" id="paywall-bank-amount-title">SEND __STARTER_PRICE__ Rs VIA EASYPAISA /
+                    ALLIED BANK / RAAST:</div>
 
                 <div class="quick-pay-item">
                     <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <button type="button" class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
+                    <button type="button" class="copy-pill"
+                        onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
                 </div>
                 <div class="quick-pay-item">
                     <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <button type="button" class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
+                    <button type="button" class="copy-pill"
+                        onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
                 </div>
                 <div class="quick-pay-item">
                     <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <button type="button" class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
+                    <button type="button" class="copy-pill"
+                        onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
                 </div>
             </div>
 
-            <button type="button" id="paywall-wa-btn" class="form-btn secondary-btn" onclick="openWhatsAppPaymentProof()">
+            <button type="button" id="paywall-wa-btn" class="form-btn secondary-btn"
+                onclick="openWhatsAppPaymentProof()">
                 Send Screenshot on WhatsApp
             </button>
 
@@ -2393,9 +2666,8 @@
 
             <div class="form-group">
                 <label class="form-label" for="paywall-phone-input">Your Pakistani Mobile / EasyPaisa Number</label>
-                <input type="tel" id="paywall-phone-input" class="form-input"
-                    placeholder="0300 7560313" autocomplete="tel"
-                    oninput="updatePhonePreview('paywall-phone-input', 'paywall-phone-preview')">
+                <input type="tel" id="paywall-phone-input" class="form-input" placeholder="0300 7560313"
+                    autocomplete="tel" oninput="updatePhonePreview('paywall-phone-input', 'paywall-phone-preview')">
                 <div id="paywall-phone-preview" class="phone-preview-hint"></div>
             </div>
 
@@ -2422,13 +2694,16 @@
             <div class="modal-header">
                 <h2 class="modal-title">Invite Friends</h2>
                 <p class="modal-desc">
-                    Earn <strong>+__SIGNUP_BONUS_QUESTIONS__ bonus free messages</strong> when a friend signs up &amp; asks a question (up to +__MAX_BONUS_QUESTIONS__), plus <strong>1 Month FREE</strong> when 3 friends subscribe to Full Access.
+                    Earn <strong>+__SIGNUP_BONUS_QUESTIONS__ bonus free messages</strong> when a friend signs up &amp;
+                    asks a question (up to +__MAX_BONUS_QUESTIONS__), plus <strong>1 Month FREE</strong> when 3 friends
+                    subscribe to Full Access.
                 </p>
             </div>
 
             <div
                 style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; text-align: center;">
-                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">YOUR INVITE CODE</div>
+                <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">YOUR
+                    INVITE CODE</div>
                 <div id="referral-code-display"
                     style="font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: 1px;">
                     HASSAN-XXXX
@@ -2484,6 +2759,47 @@
         </div>
     </div>
 
+    <!-- ─── NATIVE <dialog>: SAVED MEMORY (CROSS-CHAT CONTEXT) ───── -->
+    <dialog id="memory-dialog" class="native-modal" closedby="any" aria-labelledby="memory-dialog-title">
+        <div class="native-dialog-card">
+            <form method="dialog" style="position:absolute; top:14px; right:14px;">
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Saved Memory">✕</button>
+            </form>
+            <h1 id="memory-dialog-title" class="native-dialog-title">Saved Memory</h1>
+            <p class="native-dialog-desc">
+                Hassan AI automatically saves key facts about your goals, work, and life so you don't have to repeat yourself across chats. You can edit or clear it anytime.
+            </p>
+            <textarea id="memory-dialog-textarea" class="memory-textarea" maxlength="950"
+                placeholder="No personal facts saved yet. As you chat, Hassan AI will remember key details here — or you can type them yourself."
+                oninput="updateMemoryCharCount()"></textarea>
+            <div class="memory-meta-row">
+                <span>Shared across all conversations</span>
+                <span id="memory-char-count">0 / 950</span>
+            </div>
+            <div class="native-dialog-actions">
+                <button type="button" id="memory-clear-btn" class="form-btn danger-btn" onclick="clearUserMemory()">Clear All</button>
+                <button type="button" id="memory-save-btn" class="form-btn" autofocus onclick="saveUserMemory()">Save</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- ─── NATIVE <dialog>: RENAME CONVERSATION ────────────────── -->
+    <dialog id="rename-chat-dialog" class="native-modal" closedby="any" aria-labelledby="rename-chat-title">
+        <div class="native-dialog-card" style="width: min(360px, calc(100vw - 32px));">
+            <form method="dialog" style="position:absolute; top:14px; right:14px;">
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Rename Chat">✕</button>
+            </form>
+            <h1 id="rename-chat-title" class="native-dialog-title">Rename chat</h1>
+            <input type="text" id="rename-chat-input" class="form-input" maxlength="80" placeholder="Conversation title" autofocus>
+            <div class="native-dialog-actions">
+                <form method="dialog" style="flex:1; display:flex;">
+                    <button type="submit" value="cancel" class="form-btn secondary-btn" style="width:100%;">Cancel</button>
+                </form>
+                <button type="button" id="rename-chat-save-btn" class="form-btn" onclick="saveRenameConversation()">Save</button>
+            </div>
+        </div>
+    </dialog>
+
     <!-- ─── TOAST NOTIFICATION ──────────────────────────────────── -->
     <div id="app-toast-box" class="toast-notify">Copied to clipboard ✓</div>
 
@@ -2495,6 +2811,8 @@
         const BASE_FREE_TRIAL = __FREE_TRIAL_QUESTIONS__;
         const INITIAL_AUTH = __INITIAL_AUTH_JSON__;
         const INITIAL_HISTORY = __INITIAL_HISTORY_JSON__;
+        const INITIAL_CONVERSATIONS = __INITIAL_CONVERSATIONS_JSON__;
+        const INITIAL_ACTIVE_CONVERSATION_ID = __INITIAL_ACTIVE_CONVERSATION_JSON__;
         const PKT_TZ = 'Asia/Karachi';
 
         const APP_STATE = {
@@ -2511,6 +2829,10 @@
             currentTier: 'trial',
             selectedPlan: 'starter',
             memorySummary: '',
+            conversations: Array.isArray(INITIAL_CONVERSATIONS) ? INITIAL_CONVERSATIONS : [],
+            activeConversationId: INITIAL_ACTIVE_CONVERSATION_ID || '',
+            openChatMenuId: '',
+            renamingConversationId: '',
             referralCode: 'HASSAN-XXXX',
             isSubscribed: false,
             subscriptionExpiry: '',
@@ -2686,11 +3008,13 @@
             }
         }
 
-        // ── Hamburger Drawer Toggle ────────────────────────────────────
+        // ── Hamburger Drawer Toggle & Multi-Conversation Sidebar ───────
         function syncDrawerHistoryButton() {
-            const restoreBtn = document.getElementById('sidebar-restore-history-btn');
-            if (restoreBtn) {
-                restoreBtn.style.display = (APP_STATE.authenticated && APP_STATE.historyLoaded && APP_STATE.inNewChatView) ? 'flex' : 'none';
+            renderSidebarConversations();
+            const memBadge = document.getElementById('sidebar-memory-badge');
+            if (memBadge) {
+                const hasMem = !!(APP_STATE.authenticated && (APP_STATE.memorySummary || '').trim().length > 0);
+                memBadge.style.display = hasMem ? 'inline-flex' : 'none';
             }
         }
 
@@ -2703,9 +3027,11 @@
             }
 
             if (APP_STATE.drawerOpen) {
+                APP_STATE.openChatMenuId = '';
                 syncDrawerHistoryButton();
                 container.classList.add('drawer-open');
             } else {
+                APP_STATE.openChatMenuId = '';
                 container.classList.remove('drawer-open');
             }
         }
@@ -2717,13 +3043,306 @@
         const SIGN_IN_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
         const SIGN_OUT_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
         const GUEST_USER_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        const CHAT_BUBBLE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+        const MORE_DOTS_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 
         function closeAllFeedbackPopovers() {
             document.querySelectorAll('.feedback-popover.open').forEach(el => el.classList.remove('open'));
         }
 
+        function upsertConversationLocal(conv) {
+            if (!conv || !conv.id) return;
+            const list = Array.isArray(APP_STATE.conversations) ? APP_STATE.conversations.slice() : [];
+            const idx = list.findIndex(c => c.id === conv.id);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], ...conv };
+            } else {
+                list.unshift(conv);
+            }
+            list.sort((a, b) => {
+                const pinDiff = (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+                if (pinDiff !== 0) return pinDiff;
+                return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+            });
+            APP_STATE.conversations = list;
+            renderSidebarConversations();
+        }
+
+        function renderSidebarConversations() {
+            const container = document.getElementById('drawer-chats-section');
+            if (!container) return;
+            const convs = APP_STATE.authenticated && Array.isArray(APP_STATE.conversations) ? APP_STATE.conversations : [];
+            if (!convs.length) {
+                container.style.display = 'none';
+                container.innerHTML = '';
+                return;
+            }
+            container.style.display = 'flex';
+            const pinned = convs.filter(c => c.is_pinned);
+            const recent = convs.filter(c => !c.is_pinned);
+
+            const renderGroup = (label, items) => {
+                if (!items.length) return '';
+                const rows = items.map(c => {
+                    const isActive = c.id === APP_STATE.activeConversationId && !APP_STATE.inNewChatView;
+                    const menuOpen = APP_STATE.openChatMenuId === c.id;
+                    const cidAttr = escapeHtml(c.id);
+                    const titleTxt = escapeHtml(c.title || 'New chat');
+                    const pinLabel = c.is_pinned ? 'Unpin' : 'Pin chat';
+                    const menuHtml = menuOpen
+                        ? `<div class="drawer-chat-menu" onclick="event.stopPropagation()">
+                               <button type="button" class="drawer-chat-menu-item" data-cid="${cidAttr}" onclick="togglePinConversation(this.dataset.cid)">${pinLabel}</button>
+                               <button type="button" class="drawer-chat-menu-item" data-cid="${cidAttr}" onclick="openRenameConversationDialog(this.dataset.cid)">Rename</button>
+                               <button type="button" class="drawer-chat-menu-item danger" data-cid="${cidAttr}" onclick="deleteUserConversation(this.dataset.cid)">Delete</button>
+                           </div>`
+                        : '';
+                    return `<div class="drawer-chat-item${isActive ? ' active' : ''}">
+                        <button type="button" class="drawer-chat-main" data-cid="${cidAttr}" onclick="selectUserConversation(this.dataset.cid)">
+                            ${CHAT_BUBBLE_SVG}
+                            <span class="drawer-chat-title">${titleTxt}</span>
+                        </button>
+                        <button type="button" class="drawer-chat-more-btn" data-cid="${cidAttr}" aria-label="Chat options" onclick="event.stopPropagation(); toggleChatItemMenu(this.dataset.cid)">
+                            ${MORE_DOTS_SVG}
+                        </button>
+                        ${menuHtml}
+                    </div>`;
+                }).join('');
+                return `<div class="drawer-section-label">${label}</div><div class="drawer-chat-list">${rows}</div>`;
+            };
+
+            container.innerHTML = renderGroup('Pinned', pinned) + renderGroup(pinned.length ? 'Recent' : 'Chats', recent);
+        }
+
+        function toggleChatItemMenu(convId) {
+            APP_STATE.openChatMenuId = (APP_STATE.openChatMenuId === convId) ? '' : convId;
+            renderSidebarConversations();
+        }
+
+        async function refreshConversationsList() {
+            if (!APP_STATE.authenticated) return;
+            try {
+                const res = await fetch('/api/conversations', { credentials: 'same-origin', cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data.status === 'ok' && Array.isArray(data.conversations)) {
+                    APP_STATE.conversations = data.conversations;
+                    renderSidebarConversations();
+                }
+            } catch (e) { }
+        }
+
+        async function selectUserConversation(convId) {
+            if (!APP_STATE.authenticated || !convId) return;
+            APP_STATE.openChatMenuId = '';
+            if (APP_STATE.isSending) stopActiveGeneration();
+            toggleDrawer(false);
+            try {
+                const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}/messages`, {
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                if (!res.ok) {
+                    showToast('Could not open chat');
+                    return;
+                }
+                const data = await res.json();
+                APP_STATE.activeConversationId = convId;
+                APP_STATE.inNewChatView = false;
+                if (data.conversation) upsertConversationLocal(data.conversation);
+                if (Array.isArray(data.messages) && data.messages.length) {
+                    renderHydratedHistory(data.messages);
+                } else {
+                    injectInitialWelcome(APP_STATE.userName);
+                }
+                renderSidebarConversations();
+            } catch (e) {
+                showToast('Could not load conversation');
+            }
+        }
+
+        async function togglePinConversation(convId) {
+            const conv = (APP_STATE.conversations || []).find(c => c.id === convId);
+            if (!conv) return;
+            APP_STATE.openChatMenuId = '';
+            try {
+                const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ is_pinned: !conv.is_pinned })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && Array.isArray(data.conversations)) {
+                    APP_STATE.conversations = data.conversations;
+                    renderSidebarConversations();
+                    showToast(conv.is_pinned ? 'Unpinned' : 'Pinned chat');
+                }
+            } catch (e) { }
+        }
+
+        function openRenameConversationDialog(convId) {
+            const conv = (APP_STATE.conversations || []).find(c => c.id === convId);
+            if (!conv) return;
+            APP_STATE.openChatMenuId = '';
+            APP_STATE.renamingConversationId = convId;
+            renderSidebarConversations();
+            const dlg = document.getElementById('rename-chat-dialog');
+            const inp = document.getElementById('rename-chat-input');
+            if (!dlg || !inp) return;
+            inp.value = conv.title || '';
+            if (typeof dlg.showModal === 'function') {
+                dlg.showModal();
+            } else {
+                dlg.setAttribute('open', '');
+            }
+            setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        }
+
+        async function saveRenameConversation() {
+            const convId = APP_STATE.renamingConversationId;
+            const dlg = document.getElementById('rename-chat-dialog');
+            const inp = document.getElementById('rename-chat-input');
+            const newTitle = (inp ? inp.value : '').trim();
+            if (!convId || !newTitle) {
+                if (inp) inp.focus();
+                return;
+            }
+            try {
+                const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ title: newTitle })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && Array.isArray(data.conversations)) {
+                    APP_STATE.conversations = data.conversations;
+                    renderSidebarConversations();
+                    showToast('Chat renamed ✓');
+                }
+            } catch (e) { }
+            if (dlg && typeof dlg.close === 'function') dlg.close('saved');
+        }
+
+        async function deleteUserConversation(convId) {
+            if (!convId) return;
+            APP_STATE.openChatMenuId = '';
+            try {
+                const res = await fetch(`/api/conversations/${encodeURIComponent(convId)}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    APP_STATE.conversations = Array.isArray(data.conversations) ? data.conversations : [];
+                    if (APP_STATE.activeConversationId === convId) {
+                        if (APP_STATE.conversations.length) {
+                            await selectUserConversation(APP_STATE.conversations[0].id);
+                        } else {
+                            APP_STATE.activeConversationId = '';
+                            APP_STATE.inNewChatView = true;
+                            injectInitialWelcome(APP_STATE.userName);
+                        }
+                    }
+                    renderSidebarConversations();
+                    showToast('Chat deleted');
+                }
+            } catch (e) { }
+        }
+
+        // ── Native <dialog> Saved Memory (Cross-Chat Profile Context) ──
+        function updateMemoryCharCount() {
+            const ta = document.getElementById('memory-dialog-textarea');
+            const countEl = document.getElementById('memory-char-count');
+            if (ta && countEl) {
+                countEl.textContent = `${ta.value.length} / 950`;
+            }
+        }
+
+        async function openMemoryDialog() {
+            if (!APP_STATE.authenticated) {
+                showToast('Sign in with Google to save cross-chat memory');
+                openAuthModal();
+                return;
+            }
+            const dlg = document.getElementById('memory-dialog');
+            const ta = document.getElementById('memory-dialog-textarea');
+            if (!dlg || !ta) return;
+            ta.value = APP_STATE.memorySummary || '';
+            updateMemoryCharCount();
+            if (typeof dlg.showModal === 'function') {
+                dlg.showModal();
+            } else {
+                dlg.setAttribute('open', '');
+            }
+            try {
+                const res = await fetch('/api/user/memory', { credentials: 'same-origin', cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (typeof data.memory_summary === 'string') {
+                        APP_STATE.memorySummary = data.memory_summary;
+                        ta.value = data.memory_summary;
+                        updateMemoryCharCount();
+                        syncDrawerHistoryButton();
+                    }
+                }
+            } catch (e) { }
+        }
+
+        async function saveUserMemory() {
+            const dlg = document.getElementById('memory-dialog');
+            const ta = document.getElementById('memory-dialog-textarea');
+            const btn = document.getElementById('memory-save-btn');
+            if (!ta) return;
+            const nextMem = ta.value.trim().slice(0, 950);
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/user/memory', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ memory_summary: nextMem })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    APP_STATE.memorySummary = data.memory_summary || '';
+                    syncDrawerHistoryButton();
+                    showToast('Saved Memory updated ✓');
+                    if (dlg && typeof dlg.close === 'function') dlg.close('saved');
+                } else {
+                    showToast('Could not save memory');
+                }
+            } catch (e) {
+                showToast('Could not save memory');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function clearUserMemory() {
+            const dlg = document.getElementById('memory-dialog');
+            const ta = document.getElementById('memory-dialog-textarea');
+            try {
+                const res = await fetch('/api/user/memory', {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    APP_STATE.memorySummary = '';
+                    if (ta) ta.value = '';
+                    updateMemoryCharCount();
+                    syncDrawerHistoryButton();
+                    showToast('Saved Memory cleared');
+                    if (dlg && typeof dlg.close === 'function') dlg.close('cleared');
+                }
+            } catch (e) {
+                showToast('Could not clear memory');
+            }
+        }
+
         function startNewChat() {
             closeAllFeedbackPopovers();
+            APP_STATE.openChatMenuId = '';
             if (APP_STATE.isSending) {
                 stopActiveGeneration();
             }
@@ -2732,6 +3351,7 @@
             }
             const hasUserMessages = !!document.querySelector('#chat-messages-flow .msg-row.user');
             if (APP_STATE.authenticated) {
+                APP_STATE.activeConversationId = '';
                 APP_STATE.inNewChatView = true;
                 injectInitialWelcome(APP_STATE.userName);
             } else {
@@ -2746,12 +3366,16 @@
             }
             syncSendButtonState();
             if (hasUserMessages) {
-                showToast(APP_STATE.authenticated ? 'Fresh chat ready — open menu for previous chat' : 'Fresh chat ready');
+                showToast(APP_STATE.authenticated ? 'New chat started — previous chats saved in menu' : 'Fresh chat ready');
             }
         }
 
         async function restoreFullHistory() {
             if (!APP_STATE.authenticated) return;
+            if (APP_STATE.conversations && APP_STATE.conversations.length) {
+                await selectUserConversation(APP_STATE.conversations[0].id);
+                return;
+            }
             APP_STATE.inNewChatView = false;
             syncDrawerHistoryButton();
             const loaded = await fetchAndHydrateHistory();
@@ -3166,6 +3790,7 @@
             updateTrialIndicator();
             updateTierUI(APP_STATE.currentTier);
             updateStreakUI();
+            syncDrawerHistoryButton();
         }
 
         function renderHydratedHistory(messages) {
@@ -3190,11 +3815,18 @@
             return true;
         }
 
-        async function fetchAndHydrateHistory() {
+        async function fetchAndHydrateHistory(conversationId = null) {
             try {
-                const res = await fetch('/api/chat/history', { credentials: 'same-origin', cache: 'no-store' });
+                const qs = conversationId ? `?conversation_id=${encodeURIComponent(conversationId)}` : '';
+                const res = await fetch(`/api/chat/history${qs}`, { credentials: 'same-origin', cache: 'no-store' });
                 if (!res.ok) return false;
                 const data = await res.json();
+                if (Array.isArray(data.conversations)) {
+                    APP_STATE.conversations = data.conversations;
+                }
+                if (typeof data.active_conversation_id === 'string') {
+                    APP_STATE.activeConversationId = data.active_conversation_id;
+                }
                 if (data.user) syncUserState(data.user);
                 if (data.status === 'ok' && Array.isArray(data.messages) && data.messages.length) {
                     return renderHydratedHistory(data.messages);
@@ -3210,12 +3842,18 @@
                 sessionStorage.removeItem('hassan_guest_preview_turn');
                 const parsed = JSON.parse(raw);
                 if (!parsed || !parsed.user_text || !parsed.ai_reply) return null;
-                await fetch('/api/chat/import-preview', {
+                const res = await fetch('/api/chat/import-preview', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'same-origin',
                     body: JSON.stringify(parsed)
                 });
+                const d = await res.json().catch(() => ({}));
+                if (Array.isArray(d.conversations)) {
+                    APP_STATE.conversations = d.conversations;
+                    if (d.active_conversation_id) APP_STATE.activeConversationId = d.active_conversation_id;
+                    renderSidebarConversations();
+                }
                 return parsed;
             } catch (e) {
                 return null;
@@ -4133,11 +4771,19 @@
             const endpoint = isGuestPreview ? '/api/chat/guest-preview/stream' : '/api/chat/stream';
 
             try {
+                const payload = isGuestPreview
+                    ? { message: text }
+                    : {
+                        message: text,
+                        conversation_id: APP_STATE.activeConversationId || undefined,
+                        new_chat: !APP_STATE.activeConversationId
+                    };
+                const wasStartingNewChat = !isGuestPreview && !APP_STATE.activeConversationId;
                 const fetchOpts = {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({ message: text })
+                    body: JSON.stringify(payload)
                 };
                 if (_activeStreamAbortController) {
                     fetchOpts.signal = _activeStreamAbortController.signal;
@@ -4233,6 +4879,17 @@
                                 }
                             } else {
                                 APP_STATE.historyLoaded = true;
+                                if (evt.conversation_id) {
+                                    APP_STATE.activeConversationId = evt.conversation_id;
+                                }
+                                if (evt.conversation) {
+                                    upsertConversationLocal(evt.conversation);
+                                } else if (evt.conversation_id) {
+                                    refreshConversationsList();
+                                }
+                                if (wasStartingNewChat) {
+                                    setTimeout(() => refreshConversationsList(), 3500);
+                                }
                                 const paywallHtml = _buildPaywallActionHtml(finalReply);
                                 streamBubble.extraEl.innerHTML = paywallHtml;
                                 if (streamBubble.actionsEl && !paywallHtml) {
@@ -4286,9 +4943,18 @@
                 if (!isGuestPreview) {
                     try {
                         await new Promise(r => setTimeout(r, 1800));
-                        const hRes = await fetch('/api/chat/history', { credentials: 'same-origin', cache: 'no-store' });
+                        const recQs = APP_STATE.activeConversationId
+                            ? `?conversation_id=${encodeURIComponent(APP_STATE.activeConversationId)}`
+                            : '';
+                        const hRes = await fetch(`/api/chat/history${recQs}`, { credentials: 'same-origin', cache: 'no-store' });
                         if (hRes.ok) {
                             const hData = await hRes.json();
+                            if (Array.isArray(hData.conversations)) {
+                                APP_STATE.conversations = hData.conversations;
+                            }
+                            if (hData.active_conversation_id) {
+                                APP_STATE.activeConversationId = hData.active_conversation_id;
+                            }
                             if (hData.user) syncUserState(hData.user);
                             const msgs = Array.isArray(hData.messages) ? hData.messages : [];
                             if (msgs.length >= 2) {
@@ -4794,6 +5460,46 @@
             };
             return String(string).replace(/[&<>"']/g, s => entityMap[s]);
         }
+
+        // ── Native <dialog> Close Reset, Safari Light-Dismiss Fallback & Chat Menu Dismissal ──
+        (function initNativeDialogsAndMenus() {
+            const nativeDialogs = document.querySelectorAll('dialog.native-modal');
+            nativeDialogs.forEach(dlg => {
+                dlg.addEventListener('close', () => {
+                    dlg.returnValue = '';
+                });
+            });
+
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                const isOutsideDialog = (e, dialog) => {
+                    const card = dialog.querySelector('.native-dialog-card') || dialog;
+                    const r = card.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+                    let pressedOutside = false;
+                    dialog.addEventListener('pointerdown', (e) => { pressedOutside = isOutsideDialog(e, dialog); });
+                    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && isOutsideDialog(e, dialog)) dialog.close(); });
+                });
+            }
+
+            const renameInput = document.getElementById('rename-chat-input');
+            if (renameInput) {
+                renameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveRenameConversation();
+                    }
+                });
+            }
+
+            document.addEventListener('click', () => {
+                if (APP_STATE.openChatMenuId) {
+                    APP_STATE.openChatMenuId = '';
+                    renderSidebarConversations();
+                }
+            });
+        })();
     </script>
 
 </body>

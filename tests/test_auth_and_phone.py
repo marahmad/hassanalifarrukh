@@ -1699,7 +1699,8 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn('id="header-more-btn"', r_ui.text)
         self.assertNotIn('id="header-more-popover"', r_ui.text)
         self.assertIn('id="sidebar-new-chat-btn"', r_ui.text)
-        self.assertIn('id="sidebar-restore-history-btn"', r_ui.text)
+        self.assertIn('id="sidebar-memory-btn"', r_ui.text)
+        self.assertIn('id="drawer-chats-section"', r_ui.text)
         self.assertIn("restoreFullHistory()", r_ui.text)
         self.assertIn("handleSendOrStopAction()", r_ui.text)
         self.assertIn("stopActiveGeneration()", r_ui.text)
@@ -1832,6 +1833,122 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn("8 Free Messages", raw_tpl)
         self.assertIn("const BASE_FREE_TRIAL = __FREE_TRIAL_QUESTIONS__;", raw_tpl)
         self.assertIn("+__PENDING_TRX_GRACE_QUESTIONS__ instant messages while verifying", raw_tpl)
+
+    def test_chatgpt_multi_conversations_cross_chat_memory_migration_and_security(self):
+        import json as _json
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        # 1. Verify upgraded memory refresh triggers (never skips turn 3, turn 5/6 personal facts, or remember cues)
+        self.assertTrue(server._should_refresh_memory(1, "I live in Lahore"))
+        self.assertTrue(server._should_refresh_memory(3, "I am studying ACCA online"))
+        self.assertTrue(server._should_refresh_memory(5, "Remember I am preparing for CSS 2027"))
+        self.assertTrue(server._should_refresh_memory(6, "Mera career stuck hai aur gym bhi shuru karna hai"))
+        self.assertFalse(server._should_refresh_memory(6, "Daily check-in: Aaj ka din waste nahi karna"))
+
+        # 2. Authenticate User A and set cross-chat memory via /api/user/memory
+        u_a = database.get_or_create_google_user("google-multi-a", "multia@example.com", "Bilal")
+        uid_a = u_a["phone_number"]
+        self.client.cookies.set(user_auth.USER_SESSION_COOKIE, user_auth.generate_user_session_token(uid_a))
+
+        r_mem_put = self.client.put(
+            "/api/user/memory",
+            json={"memory_summary": "- 24yo software engineer in Lahore\n- Preparing for remote work transition"},
+        )
+        self.assertEqual(r_mem_put.status_code, 200)
+        self.assertIn("Lahore", r_mem_put.json()["memory_summary"])
+        self.assertIn("Lahore", self.client.get("/api/user/memory").json()["memory_summary"])
+
+        # 3. Start Chat 1 (ACCA/Career) and Chat 2 (Gym) — verify strict per-chat history isolation + shared memory
+        captured_payloads = []
+
+        def fake_stream(messages, status):
+            captured_payloads.append(messages)
+            yield "Sharp reply from Hassan."
+
+        with patch.object(server, "groq_client", object()), \
+             patch.object(server, "_stream_ai_reply", side_effect=fake_stream), \
+             patch.object(server, "search_knowledge", return_value=[]), \
+             patch.object(server, "_schedule_memory_update"), \
+             patch.object(server, "_schedule_conversation_title"):
+            r_c1 = self.client.post("/api/chat/stream", json={"message": "Help me plan my remote job transition", "new_chat": True})
+            self.assertEqual(r_c1.status_code, 200)
+            done_1 = [_json.loads(l[5:].strip()) for l in r_c1.text.splitlines() if l.startswith("data:")][-1]
+            cid_1 = done_1["conversation_id"]
+            self.assertTrue(cid_1.startswith("conv_"))
+
+            # Follow-up in Chat 1 sees Chat 1's prior turn
+            r_c1b = self.client.post("/api/chat/stream", json={"message": "Should I update my portfolio first?", "conversation_id": cid_1})
+            self.assertEqual(r_c1b.status_code, 200)
+            self.assertTrue(any("remote job transition" in m["content"] for m in captured_payloads[-1] if m["role"] == "user"))
+
+            # Start brand-new Chat 2 about Gym — must NOT see Chat 1 messages, MUST still see cross-chat memory!
+            r_c2 = self.client.post("/api/chat/stream", json={"message": "Build me a simple 4-day gym routine", "new_chat": True})
+            self.assertEqual(r_c2.status_code, 200)
+            done_2 = [_json.loads(l[5:].strip()) for l in r_c2.text.splitlines() if l.startswith("data:")][-1]
+            cid_2 = done_2["conversation_id"]
+            self.assertNotEqual(cid_1, cid_2)
+
+            chat2_msgs = captured_payloads[-1]
+            sys_prompt_c2 = chat2_msgs[0]["content"]
+            self.assertIn("24yo software engineer in Lahore", sys_prompt_c2)
+            # Only system + current user message (zero history leaked from Chat 1)
+            self.assertEqual(len(chat2_msgs), 2)
+            self.assertFalse(any("portfolio" in m["content"] for m in chat2_msgs))
+
+        # 4. List, fetch messages, pin & rename conversations
+        convs = self.client.get("/api/conversations").json()["conversations"]
+        self.assertEqual(len(convs), 2)
+        c1_msgs = self.client.get(f"/api/conversations/{cid_1}/messages").json()["messages"]
+        c2_msgs = self.client.get(f"/api/conversations/{cid_2}/messages").json()["messages"]
+        self.assertEqual(len(c1_msgs), 4)  # 2 turns = 4 msgs
+        self.assertEqual(len(c2_msgs), 2)  # 1 turn = 2 msgs
+
+        r_pin = self.client.patch(f"/api/conversations/{cid_1}", json={"title": "Remote Job Sprint", "is_pinned": True})
+        self.assertEqual(r_pin.status_code, 200)
+        self.assertEqual(r_pin.json()["conversation"]["title"], "Remote Job Sprint")
+        self.assertTrue(r_pin.json()["conversation"]["is_pinned"])
+        # Pinned conversation sorts first
+        self.assertEqual(r_pin.json()["conversations"][0]["id"], cid_1)
+
+        # 5. Hydrated GET / includes conversations, active conv, and native <dialog> modals
+        home_html = self.client.get("/").text
+        self.assertIn("Remote Job Sprint", home_html)
+        self.assertIn('id="memory-dialog"', home_html)
+        self.assertIn('id="rename-chat-dialog"', home_html)
+        self.assertNotIn("__INITIAL_CONVERSATIONS_JSON__", home_html)
+        self.assertNotIn("__INITIAL_ACTIVE_CONVERSATION_JSON__", home_html)
+
+        # 6. Deleting a conversation does NOT reduce trial_questions_used (anti-bypass)
+        used_before_del = database.get_user_by_identifier(uid_a)["trial_questions_used"]
+        self.assertEqual(used_before_del, 3)
+        r_del = self.client.delete(f"/api/conversations/{cid_2}")
+        self.assertEqual(r_del.status_code, 200)
+        self.assertEqual(len(r_del.json()["conversations"]), 1)
+        self.assertEqual(database.get_user_by_identifier(uid_a)["trial_questions_used"], 3)
+
+        # 7. Clear memory via DELETE /api/user/memory
+        r_mem_del = self.client.delete("/api/user/memory")
+        self.assertEqual(r_mem_del.status_code, 200)
+        self.assertEqual(r_mem_del.json()["memory_summary"], "")
+        self.assertEqual(database.get_user_by_identifier(uid_a)["memory_summary"], "")
+
+        # 8. Ownership isolation: User B cannot read, rename, or delete User A's conversation
+        u_b = database.get_or_create_google_user("google-multi-b", "multib@example.com", "Usman")
+        uid_b = u_b["phone_number"]
+        self.client.cookies.set(user_auth.USER_SESSION_COOKIE, user_auth.generate_user_session_token(uid_b))
+        self.assertEqual(self.client.get(f"/api/conversations/{cid_1}/messages").status_code, 404)
+        self.assertEqual(self.client.patch(f"/api/conversations/{cid_1}", json={"title": "Hacked"}).status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/conversations/{cid_1}").status_code, 404)
+
+        # 9. Zero-loss legacy migration: NULL conversation_id rows auto-group into first titled chat
+        database.save_chat_message(uid_b, "user", "Mera startup slow chal raha hai")
+        database.save_chat_message(uid_b, "assistant", "Seedhi baat karte hain startup pe.")
+        migrated_convs = database.list_user_conversations(uid_b)
+        self.assertEqual(len(migrated_convs), 1)
+        self.assertIn("startup", migrated_convs[0]["title"].lower())
+        migrated_msgs = database.get_recent_chat_history(uid_b, conversation_id=migrated_convs[0]["id"])
+        self.assertEqual(len(migrated_msgs), 2)
 
 
 if __name__ == "__main__":

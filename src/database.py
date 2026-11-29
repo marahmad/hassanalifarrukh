@@ -1,5 +1,7 @@
 import hashlib
 import random
+import re
+import secrets
 import sqlite3
 import string
 import threading
@@ -348,9 +350,20 @@ def init_db():
                     status TEXT DEFAULT 'new',
                     created_at TIMESTAMP
                 );
+                CREATE TABLE IF NOT EXISTS conversations (
+                    id TEXT PRIMARY KEY,
+                    phone_number TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT 'New chat',
+                    is_pinned INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS conversations_phone_updated_idx
+                    ON conversations(phone_number, is_pinned DESC, updated_at DESC);
                 CREATE TABLE IF NOT EXISTS chat_history (
                     id SERIAL PRIMARY KEY,
                     phone_number TEXT,
+                    conversation_id TEXT,
                     role TEXT,
                     content TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -366,6 +379,8 @@ def init_db():
                 );
                 CREATE INDEX IF NOT EXISTS chat_feedback_phone_idx ON chat_feedback(phone_number, id DESC);
             """)
+            db.execute("ALTER TABLE chat_history ADD COLUMN IF NOT EXISTS conversation_id TEXT;")
+            db.execute("CREATE INDEX IF NOT EXISTS chat_history_phone_conv_id_idx ON chat_history(phone_number, conversation_id, id DESC);")
         else:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -432,16 +447,39 @@ def init_db():
                 )
             """)
             db.execute("""
+                CREATE TABLE IF NOT EXISTS conversations (
+                    id TEXT PRIMARY KEY,
+                    phone_number TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT 'New chat',
+                    is_pinned INTEGER DEFAULT 0,
+                    created_at TIMESTAMP,
+                    updated_at TIMESTAMP
+                )
+            """)
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS conversations_phone_updated_idx
+                ON conversations(phone_number, is_pinned DESC, updated_at DESC)
+            """)
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS chat_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     phone_number TEXT,
+                    conversation_id TEXT,
                     role TEXT,
                     content TEXT,
                     created_at TIMESTAMP
                 )
             """)
+            db.execute("PRAGMA table_info(chat_history)")
+            ch_cols = {r["name"] for r in db.fetchall()}
+            if "conversation_id" not in ch_cols:
+                db.execute("ALTER TABLE chat_history ADD COLUMN conversation_id TEXT")
             db.execute("""
                 CREATE INDEX IF NOT EXISTS chat_history_phone_idx ON chat_history(phone_number, id DESC)
+            """)
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS chat_history_phone_conv_id_idx
+                ON chat_history(phone_number, conversation_id, id DESC)
             """)
             db.execute("""
                 CREATE TABLE IF NOT EXISTS chat_feedback (
@@ -1326,7 +1364,271 @@ def get_subscriber_phones(tier: str = "all") -> list[str]:
         return phones
 
 
-def save_chat_message(phone_number: str, role: str, content: str):
+def _new_conversation_id() -> str:
+    return f"conv_{secrets.token_hex(6)}"
+
+
+def derive_conversation_title(text: str, default: str = "New chat") -> str:
+    """Derives a clean, concise 1-line ChatGPT-style title from a user's first message."""
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return default
+    if raw.lower().startswith("daily check-in"):
+        return "Daily Check-In"
+    # Strip trailing punctuation & keep clean word boundary up to 44 chars
+    clean = raw.strip(" \"'`")
+    if len(clean) <= 44:
+        return clean[0].upper() + clean[1:] if clean else default
+    cut = clean[:44].rsplit(" ", 1)[0].strip(" ,.;:-")
+    if len(cut) < 12:
+        cut = clean[:42].strip()
+    out = cut + "…"
+    return out[0].upper() + out[1:]
+
+
+def _serialize_conversation_row(row, message_count: int = 0, last_preview: str = "") -> dict:
+    d = dict(row)
+    return {
+        "id": str(d["id"]),
+        "title": (d.get("title") or "").strip() or "New chat",
+        "is_pinned": bool(int(d.get("is_pinned") or 0)),
+        "message_count": int(message_count or 0),
+        "last_preview": str(last_preview or "")[:120],
+        "created_at": _to_utc_iso(d.get("created_at")),
+        "updated_at": _to_utc_iso(d.get("updated_at")),
+    }
+
+
+def _ensure_legacy_conversation_in_db(db: DBContext, canonical_uid: str) -> str | None:
+    """
+    Idempotently groups any legacy `chat_history` rows with NULL/empty `conversation_id`
+    into a titled conversation so zero historical messages are ever lost.
+    """
+    db.execute(
+        """
+        SELECT id, role, content, created_at
+        FROM chat_history
+        WHERE phone_number = ? AND (conversation_id IS NULL OR conversation_id = '')
+        ORDER BY id ASC
+        """,
+        (canonical_uid,),
+    )
+    legacy_rows = [dict(r) for r in db.fetchall()]
+    if not legacy_rows:
+        return None
+
+    first_user_msg = ""
+    for lr in legacy_rows:
+        if lr.get("role") == "user":
+            txt = (lr.get("content") or "").strip()
+            if txt and len(txt) >= 5:
+                first_user_msg = txt
+                break
+    if not first_user_msg:
+        first_user_msg = next(((r.get("content") or "").strip() for r in legacy_rows if r.get("role") == "user"), "")
+
+    title = derive_conversation_title(first_user_msg, default="Previous chat")
+    first_ts = _parse_dt(legacy_rows[0].get("created_at")) or _utc_now()
+    last_ts = _parse_dt(legacy_rows[-1].get("created_at")) or first_ts
+    conv_id = _new_conversation_id()
+
+    db.execute(
+        """
+        INSERT INTO conversations (id, phone_number, title, is_pinned, created_at, updated_at)
+        VALUES (?, ?, ?, 0, ?, ?)
+        """,
+        (conv_id, canonical_uid, title, _db_ts(db, first_ts), _db_ts(db, last_ts)),
+    )
+    db.execute(
+        """
+        UPDATE chat_history
+        SET conversation_id = ?
+        WHERE phone_number = ? AND (conversation_id IS NULL OR conversation_id = '')
+        """,
+        (conv_id, canonical_uid),
+    )
+    return conv_id
+
+
+def create_conversation(user_id: str, title: str = "New chat") -> dict | None:
+    """Creates a brand-new conversation thread for a verified user."""
+    clean_title = re.sub(r"\s+", " ", str(title or "")).strip()[:80] or "New chat"
+    now = _utc_now()
+    try:
+        with DBContext() as db:
+            row = _find_user_row(db, user_id)
+            if not row:
+                return None
+            uid = str(row["phone_number"])
+            conv_id = _new_conversation_id()
+            ts = _db_ts(db, now)
+            db.execute(
+                """
+                INSERT INTO conversations (id, phone_number, title, is_pinned, created_at, updated_at)
+                VALUES (?, ?, ?, 0, ?, ?)
+                """,
+                (conv_id, uid, clean_title, ts, ts),
+            )
+            db.execute("SELECT * FROM conversations WHERE id = ?", (conv_id,))
+            crow = db.fetchone()
+            return _serialize_conversation_row(crow) if crow else None
+    except Exception as e:
+        print(f"[Warning] Failed to create conversation: {e}")
+        return None
+
+
+def list_user_conversations(user_id: str, limit: int = 50) -> list[dict]:
+    """
+    Lists a user's conversations (pinned first, then newest updated_at first).
+    Automatically migrates any legacy NULL-conversation_id messages on first access.
+    """
+    try:
+        with DBContext() as db:
+            row = _find_user_row(db, user_id)
+            if not row:
+                return []
+            uid = str(row["phone_number"])
+            _ensure_legacy_conversation_in_db(db, uid)
+
+            db.execute(
+                """
+                SELECT id, phone_number, title, is_pinned, created_at, updated_at
+                FROM conversations
+                WHERE phone_number = ?
+                ORDER BY is_pinned DESC, updated_at DESC, created_at DESC
+                LIMIT ?
+                """,
+                (uid, max(1, int(limit or 50))),
+            )
+            conv_rows = [dict(r) for r in db.fetchall()]
+            if not conv_rows:
+                return []
+
+            conv_ids = [c["id"] for c in conv_rows]
+            placeholders = ", ".join(["?"] * len(conv_ids))
+            db.execute(
+                f"""
+                SELECT conversation_id, COUNT(*) AS msg_cnt
+                FROM chat_history
+                WHERE phone_number = ? AND conversation_id IN ({placeholders})
+                GROUP BY conversation_id
+                """,
+                (uid, *conv_ids),
+            )
+            cnt_map = {str(r["conversation_id"]): int(r["msg_cnt"] or 0) for r in db.fetchall()}
+
+            return [
+                _serialize_conversation_row(c, message_count=cnt_map.get(str(c["id"]), 0))
+                for c in conv_rows
+            ]
+    except Exception as e:
+        print(f"[Warning] Failed to list conversations: {e}")
+        return []
+
+
+def get_user_conversation(user_id: str, conversation_id: str) -> dict | None:
+    """Returns an ownership-verified conversation dict for `user_id`, or None."""
+    cid = str(conversation_id or "").strip()
+    if not user_id or not cid:
+        return None
+    try:
+        with DBContext() as db:
+            row = _find_user_row(db, user_id)
+            if not row:
+                return None
+            uid = str(row["phone_number"])
+            db.execute(
+                "SELECT * FROM conversations WHERE id = ? AND phone_number = ?",
+                (cid, uid),
+            )
+            crow = db.fetchone()
+            return _serialize_conversation_row(crow) if crow else None
+    except Exception as e:
+        print(f"[Warning] Failed to fetch conversation: {e}")
+        return None
+
+
+def update_conversation(
+    user_id: str,
+    conversation_id: str,
+    title: str | None = None,
+    is_pinned: bool | None = None,
+) -> dict | None:
+    """Updates an ownership-verified conversation's title and/or pinned state."""
+    cid = str(conversation_id or "").strip()
+    if not user_id or not cid:
+        return None
+    try:
+        with DBContext() as db:
+            row = _find_user_row(db, user_id)
+            if not row:
+                return None
+            uid = str(row["phone_number"])
+            db.execute(
+                "SELECT * FROM conversations WHERE id = ? AND phone_number = ?",
+                (cid, uid),
+            )
+            existing = db.fetchone()
+            if not existing:
+                return None
+
+            new_title = existing["title"]
+            if title is not None:
+                cleaned = re.sub(r"\s+", " ", str(title)).strip()[:80]
+                if cleaned:
+                    new_title = cleaned
+
+            new_pinned = int(existing["is_pinned"] or 0)
+            if is_pinned is not None:
+                new_pinned = 1 if bool(is_pinned) else 0
+
+            db.execute(
+                "UPDATE conversations SET title = ?, is_pinned = ? WHERE id = ? AND phone_number = ?",
+                (new_title, new_pinned, cid, uid),
+            )
+            db.execute("SELECT * FROM conversations WHERE id = ?", (cid,))
+            updated = db.fetchone()
+            return _serialize_conversation_row(updated) if updated else None
+    except Exception as e:
+        print(f"[Warning] Failed to update conversation: {e}")
+        return None
+
+
+def delete_conversation(user_id: str, conversation_id: str) -> bool:
+    """
+    Deletes an ownership-verified conversation and its messages.
+    NEVER reduces `trial_questions_used` so deleting chats cannot bypass free-trial caps.
+    """
+    cid = str(conversation_id or "").strip()
+    if not user_id or not cid:
+        return False
+    try:
+        with DBContext() as db:
+            row = _find_user_row(db, user_id)
+            if not row:
+                return False
+            uid = str(row["phone_number"])
+            db.execute(
+                "SELECT id FROM conversations WHERE id = ? AND phone_number = ?",
+                (cid, uid),
+            )
+            if not db.fetchone():
+                return False
+            db.execute(
+                "DELETE FROM chat_history WHERE phone_number = ? AND conversation_id = ?",
+                (uid, cid),
+            )
+            db.execute(
+                "DELETE FROM conversations WHERE id = ? AND phone_number = ?",
+                (cid, uid),
+            )
+            return True
+    except Exception as e:
+        print(f"[Warning] Failed to delete conversation: {e}")
+        return False
+
+
+def save_chat_message(phone_number: str, role: str, content: str, conversation_id: str | None = None):
     """Saves a message turn (user or assistant) for contextual memory under canonical user_id."""
     try:
         now = _utc_now()
@@ -1334,47 +1636,109 @@ def save_chat_message(phone_number: str, role: str, content: str):
             row = _find_user_row(db, phone_number)
             if row:
                 user_id = row["phone_number"]
+                cid = str(conversation_id or "").strip() or None
                 db.execute("""
-                    INSERT INTO chat_history (phone_number, role, content, created_at)
-                    VALUES (?, ?, ?, ?)
-                """, (user_id, role, content, _db_ts(db, now)))
+                    INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (user_id, cid, role, content, _db_ts(db, now)))
                 return
         user = get_or_create_user(phone_number)
         user_id = user["phone_number"]
         with DBContext() as db:
+            cid = str(conversation_id or "").strip() or None
             db.execute("""
-                INSERT INTO chat_history (phone_number, role, content, created_at)
-                VALUES (?, ?, ?, ?)
-            """, (user_id, role, content, _db_ts(db, now)))
+                INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at)
+                VALUES (?, ?, ?, ?, ?)
+            """, (user_id, cid, role, content, _db_ts(db, now)))
     except Exception as e:
         print(f"[Warning] Failed to save chat message: {e}")
 
 
-def complete_chat_turn(user_id: str, user_text: str, ai_reply: str, deduct_trial: bool = True) -> dict:
+def complete_chat_turn(
+    user_id: str,
+    user_text: str,
+    ai_reply: str,
+    deduct_trial: bool = True,
+    conversation_id: str | None = None,
+    reuse_latest_conversation: bool = True,
+) -> dict:
     """
-    Saves both user + assistant messages, updates usage counters, and returns the updated
-    serialized user row in a SINGLE pooled database connection (eliminates 4 separate round trips).
+    Saves both user + assistant messages inside a conversation thread, updates usage counters,
+    and returns the updated serialized user row (with `_conversation_id`, `_conversation`,
+    and `_needs_ai_title` metadata) in a SINGLE pooled database connection.
     When `deduct_trial=False` (e.g. a user's initial pure greeting like 'Hi'/'Salam'), messages are
     still logged and `total_queries` increments, without burning one of their free trial credits.
     """
     now = _utc_now()
     trial_inc = 1 if deduct_trial else 0
+    requested_cid = str(conversation_id or "").strip() or None
+
     with DBContext() as db:
         ts = _db_ts(db, now)
         row = _find_user_row(db, user_id)
         if not row:
-            # Rare fallback: ensure user exists first
             pass
         else:
             canonical_uid = row["phone_number"]
+            _ensure_legacy_conversation_in_db(db, canonical_uid)
+
+            active_conv = None
+            if requested_cid:
+                db.execute(
+                    "SELECT * FROM conversations WHERE id = ? AND phone_number = ?",
+                    (requested_cid, canonical_uid),
+                )
+                active_conv = db.fetchone()
+
+            if not active_conv and reuse_latest_conversation:
+                db.execute(
+                    """
+                    SELECT * FROM conversations
+                    WHERE phone_number = ?
+                    ORDER BY updated_at DESC, created_at DESC
+                    LIMIT 1
+                    """,
+                    (canonical_uid,),
+                )
+                active_conv = db.fetchone()
+
+            needs_ai_title = False
+            if not active_conv:
+                new_cid = _new_conversation_id()
+                initial_title = derive_conversation_title(user_text, default="New chat")
+                db.execute(
+                    """
+                    INSERT INTO conversations (id, phone_number, title, is_pinned, created_at, updated_at)
+                    VALUES (?, ?, ?, 0, ?, ?)
+                    """,
+                    (new_cid, canonical_uid, initial_title, ts, ts),
+                )
+                resolved_cid = new_cid
+                needs_ai_title = len((user_text or "").strip()) >= 12 and not (user_text or "").strip().lower().startswith("daily check-in")
+            else:
+                resolved_cid = str(active_conv["id"])
+                existing_title = (active_conv["title"] or "").strip()
+                if not existing_title or existing_title.lower() in ("new chat", "previous chat"):
+                    derived = derive_conversation_title(user_text, default="New chat")
+                    db.execute(
+                        "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?",
+                        (derived, ts, resolved_cid),
+                    )
+                    needs_ai_title = len((user_text or "").strip()) >= 12 and not (user_text or "").strip().lower().startswith("daily check-in")
+                else:
+                    db.execute(
+                        "UPDATE conversations SET updated_at = ? WHERE id = ?",
+                        (ts, resolved_cid),
+                    )
+
             db.execute("""
-                INSERT INTO chat_history (phone_number, role, content, created_at)
-                VALUES (?, 'user', ?, ?)
-            """, (canonical_uid, user_text, ts))
+                INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at)
+                VALUES (?, ?, 'user', ?, ?)
+            """, (canonical_uid, resolved_cid, user_text, ts))
             db.execute("""
-                INSERT INTO chat_history (phone_number, role, content, created_at)
-                VALUES (?, 'assistant', ?, ?)
-            """, (canonical_uid, ai_reply, ts))
+                INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at)
+                VALUES (?, ?, 'assistant', ?, ?)
+            """, (canonical_uid, resolved_cid, ai_reply, ts))
             db.execute("""
                 UPDATE users SET
                 trial_questions_used = trial_questions_used + ?,
@@ -1384,32 +1748,80 @@ def complete_chat_turn(user_id: str, user_text: str, ai_reply: str, deduct_trial
             """, (trial_inc, ts, canonical_uid))
             if deduct_trial:
                 _credit_pending_signup_referral_in_db(db, row)
+
+            db.execute("SELECT * FROM conversations WHERE id = ?", (resolved_cid,))
+            conv_after = db.fetchone()
             db.execute("SELECT * FROM users WHERE phone_number = ?", (canonical_uid,))
             updated = db.fetchone()
             if updated:
-                return _serialize_user_row(updated)
+                out = _serialize_user_row(updated)
+                out["_conversation_id"] = resolved_cid
+                out["_conversation"] = _serialize_conversation_row(conv_after) if conv_after else {"id": resolved_cid, "title": "New chat", "is_pinned": False}
+                out["_needs_ai_title"] = needs_ai_title
+                return out
 
-    save_chat_message(user_id, "user", user_text)
-    save_chat_message(user_id, "assistant", ai_reply)
+    save_chat_message(user_id, "user", user_text, conversation_id=requested_cid)
+    save_chat_message(user_id, "assistant", ai_reply, conversation_id=requested_cid)
     if deduct_trial:
         record_user_query(user_id)
     return get_or_create_user(user_id)
 
 
-def get_recent_chat_history(phone_number: str, limit: int = CHAT_HISTORY_CONTEXT_MESSAGES) -> list[dict]:
-    """Retrieves recent conversation turns in chronological order with UTC 'Z' timestamps."""
+def get_recent_chat_history(
+    phone_number: str,
+    limit: int = CHAT_HISTORY_CONTEXT_MESSAGES,
+    conversation_id: str | None = None,
+) -> list[dict]:
+    """
+    Retrieves recent conversation turns in chronological order with UTC 'Z' timestamps.
+    - When `conversation_id` is provided, scopes strictly to that conversation (ownership-verified).
+    - When `conversation_id` is None, scopes to the user's most recently updated conversation
+      (after auto-migrating any legacy NULL-conversation_id rows).
+    """
     try:
         with DBContext() as db:
             row = _find_user_row(db, phone_number)
             if not row:
                 return []
             user_id = row["phone_number"]
-            db.execute("""
-                SELECT id, role, content, created_at FROM chat_history
-                WHERE phone_number = ?
-                ORDER BY id DESC
-                LIMIT ?
-            """, (user_id, limit))
+            _ensure_legacy_conversation_in_db(db, user_id)
+
+            target_cid = str(conversation_id or "").strip() or None
+            if target_cid:
+                db.execute(
+                    "SELECT id FROM conversations WHERE id = ? AND phone_number = ?",
+                    (target_cid, user_id),
+                )
+                if not db.fetchone():
+                    return []
+            else:
+                db.execute(
+                    """
+                    SELECT id FROM conversations
+                    WHERE phone_number = ?
+                    ORDER BY updated_at DESC, created_at DESC
+                    LIMIT 1
+                    """,
+                    (user_id,),
+                )
+                latest_conv = db.fetchone()
+                target_cid = str(latest_conv["id"]) if latest_conv else None
+
+            if target_cid:
+                db.execute("""
+                    SELECT id, conversation_id, role, content, created_at FROM chat_history
+                    WHERE phone_number = ? AND conversation_id = ?
+                    ORDER BY id DESC
+                    LIMIT ?
+                """, (user_id, target_cid, limit))
+            else:
+                db.execute("""
+                    SELECT id, conversation_id, role, content, created_at FROM chat_history
+                    WHERE phone_number = ?
+                    ORDER BY id DESC
+                    LIMIT ?
+                """, (user_id, limit))
+
             rows = db.fetchall()
             if not rows:
                 return []
@@ -1419,6 +1831,7 @@ def get_recent_chat_history(phone_number: str, limit: int = CHAT_HISTORY_CONTEXT
                 result.append(
                     {
                         "id": d.get("id"),
+                        "conversation_id": d.get("conversation_id") or "",
                         "role": d.get("role") or "user",
                         "content": d.get("content") or "",
                         "created_at": _to_utc_iso(d.get("created_at")),
@@ -1486,11 +1899,11 @@ def grant_bonus_messages(identifier: str, bonus_delta: int) -> tuple[bool, dict 
         }
 
 
-def update_user_memory_summary(identifier: str, summary: str) -> bool:
-    """Persists a compact long-term profile memory card for a user across sessions."""
+def update_user_memory_summary(identifier: str, summary: str, allow_empty: bool = False) -> bool:
+    """Persists (or clears when `allow_empty=True`) a user's cross-chat long-term memory card."""
     ident = str(identifier or "").strip()
-    clean_summary = str(summary or "").strip()[:600]
-    if not ident or not clean_summary:
+    clean_summary = str(summary or "").strip()[:950]
+    if not ident or (not clean_summary and not allow_empty):
         return False
     try:
         with DBContext() as db:
@@ -1510,7 +1923,7 @@ def update_user_memory_summary(identifier: str, summary: str) -> bool:
 
 def import_guest_preview_turn(user_id: str, user_text: str, ai_reply: str) -> bool:
     """
-    Idempotently imports a guest preview Q&A turn into a brand-new user's chat_history
+    Idempotently imports a guest preview Q&A turn into a brand-new user's first conversation
     ONLY if they have 0 saved messages yet (does NOT deduct a signed-in free trial question).
     """
     u_txt = str(user_text or "").strip()[:1000]
@@ -1528,13 +1941,22 @@ def import_guest_preview_turn(user_id: str, user_text: str, ai_reply: str) -> bo
             if (db.fetchone()["c"] or 0) > 0:
                 return False
             ts = _db_ts(db, now)
+            conv_id = _new_conversation_id()
+            title = derive_conversation_title(u_txt, default="New chat")
             db.execute(
-                "INSERT INTO chat_history (phone_number, role, content, created_at) VALUES (?, 'user', ?, ?)",
-                (uid, u_txt, ts),
+                """
+                INSERT INTO conversations (id, phone_number, title, is_pinned, created_at, updated_at)
+                VALUES (?, ?, ?, 0, ?, ?)
+                """,
+                (conv_id, uid, title, ts, ts),
             )
             db.execute(
-                "INSERT INTO chat_history (phone_number, role, content, created_at) VALUES (?, 'assistant', ?, ?)",
-                (uid, a_txt, ts),
+                "INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at) VALUES (?, ?, 'user', ?, ?)",
+                (uid, conv_id, u_txt, ts),
+            )
+            db.execute(
+                "INSERT INTO chat_history (phone_number, conversation_id, role, content, created_at) VALUES (?, ?, 'assistant', ?, ?)",
+                (uid, conv_id, a_txt, ts),
             )
             return True
     except Exception as e:
@@ -1586,7 +2008,32 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
 
             db.execute(
                 f"""
-                SELECT id, phone_number, role, content, created_at
+                SELECT id, phone_number, title, is_pinned, updated_at
+                FROM conversations
+                WHERE phone_number IN ({placeholders})
+                ORDER BY is_pinned DESC, updated_at DESC
+                """,
+                tuple(user_ids),
+            )
+            conv_titles: dict[str, str] = {}
+            threads_by_user: dict[str, list[dict]] = {uid: [] for uid in user_ids}
+            for cr in db.fetchall():
+                cd = dict(cr)
+                cid = str(cd["id"])
+                ctitle = (cd.get("title") or "").strip() or "New chat"
+                conv_titles[cid] = ctitle
+                threads_by_user.setdefault(cd["phone_number"], []).append(
+                    {
+                        "id": cid,
+                        "title": ctitle,
+                        "is_pinned": bool(int(cd.get("is_pinned") or 0)),
+                        "updated_at": _to_utc_iso(cd.get("updated_at")),
+                    }
+                )
+
+            db.execute(
+                f"""
+                SELECT id, phone_number, conversation_id, role, content, created_at
                 FROM chat_history
                 WHERE phone_number IN ({placeholders})
                 ORDER BY id ASC
@@ -1597,9 +2044,12 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
             for mr in db.fetchall():
                 md = dict(mr)
                 created_iso = _to_utc_iso(md.get("created_at"))
+                mcid = str(md.get("conversation_id") or "")
                 msgs_by_user.setdefault(md["phone_number"], []).append(
                     {
                         "id": md["id"],
+                        "conversation_id": mcid,
+                        "conversation_title": conv_titles.get(mcid, ""),
                         "role": md.get("role") or "user",
                         "content": md.get("content") or "",
                         "created_at": created_iso,
@@ -1643,6 +2093,8 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
                         "memory_summary": (u.get("memory_summary") or "").strip(),
                         "message_count": len(all_msgs),
                         "user_message_count": len(user_msgs),
+                        "conversation_count": max(1 if all_msgs else 0, len(threads_by_user.get(uid, []))),
+                        "threads": threads_by_user.get(uid, []),
                         "last_message_at": (last_msg.get("created_at") if last_msg else "") or (u.get("last_active") or ""),
                         "last_user_preview": (last_user_msg.get("content") if last_user_msg else "")[:140],
                         "messages": trimmed_msgs,
@@ -1682,7 +2134,7 @@ def delete_user_completely(identifier: str) -> tuple[bool, dict | str]:
         placeholders = ", ".join(["?"] * len(child_keys))
 
         deleted_counts: dict[str, int] = {}
-        for child_tbl in ("chat_history", "chat_feedback", "payment_requests", "coaching_leads"):
+        for child_tbl in ("chat_history", "conversations", "chat_feedback", "payment_requests", "coaching_leads"):
             try:
                 db.execute(
                     f"DELETE FROM {child_tbl} WHERE phone_number IN ({placeholders})",
@@ -1757,7 +2209,7 @@ def migrate_and_deduplicate_phones() -> dict:
                 old_pk = row["phone_number"]
                 if old_pk != canon:
                     # In-place rename of PK and child records
-                    for child_tbl in ("payment_requests", "coaching_leads", "chat_history"):
+                    for child_tbl in ("payment_requests", "coaching_leads", "chat_history", "conversations"):
                         db.execute(
                             f"UPDATE {child_tbl} SET phone_number = ? WHERE phone_number = ?",
                             (canon, old_pk),
@@ -1817,7 +2269,7 @@ def migrate_and_deduplicate_phones() -> dict:
             old_keys = [r["phone_number"] for r in rows_sorted]
             for old_k in old_keys:
                 if old_k != canon:
-                    for child_tbl in ("payment_requests", "coaching_leads", "chat_history"):
+                    for child_tbl in ("payment_requests", "coaching_leads", "chat_history", "conversations"):
                         db.execute(
                             f"UPDATE {child_tbl} SET phone_number = ? WHERE phone_number = ?",
                             (canon, old_k),

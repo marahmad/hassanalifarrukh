@@ -63,6 +63,8 @@ from src.database import (
     apply_referral_code,
     can_user_chat,
     complete_chat_turn,
+    create_conversation,
+    delete_conversation,
     delete_user_completely,
     evaluate_user_access,
     get_chat_conversations,
@@ -75,6 +77,7 @@ from src.database import (
     get_subscriber_phones,
     get_system_metrics,
     get_user_by_identifier,
+    get_user_conversation,
     get_user_streak,
     get_user_trial_limit,
     grant_bonus_messages,
@@ -82,6 +85,7 @@ from src.database import (
     import_guest_preview_turn,
     init_db,
     link_phone_to_user,
+    list_user_conversations,
     mark_welcome_sent,
     record_chat_feedback,
     record_coaching_lead,
@@ -89,6 +93,7 @@ from src.database import (
     reject_payment_by_trx,
     save_chat_message,
     submit_trx_id,
+    update_conversation,
     update_user_memory_summary,
 )
 from src.emailer import (
@@ -185,10 +190,51 @@ def _allow_rate_limited(bucket: dict[str, list[float]], key: str, max_hits: int,
         return True
 
 
-def _should_refresh_memory(total_queries: int) -> bool:
-    """Refreshes memory on queries 1, 2, 4, and every 3rd turn thereafter (7, 10, 13...)."""
+_MEMORY_LOCKS_GUARD = threading.Lock()
+_USER_MEMORY_LOCKS: dict[str, threading.Lock] = {}
+
+_MEMORY_CUE_RE = re.compile(
+    r"\b("
+    r"remember|yaad\s*rakh|forget|bhool\s*ja|mat\s*yaad|delete\s+my\s+memory|clear\s+my\s+memory|"
+    r"my\s+name|mera\s+naam|my\s+age|saal\s+ka|years?\s+old|yo\b|"
+    r"i\s+live|rehta|rehti|city|karachi|lahore|islamabad|rawalpindi|pindi|multan|faisalabad|peshawar|quetta|"
+    r"saudi|dubai|uae|uk|usa|canada|australia|"
+    r"i\s+work|job|salary|business|startup|agency|freelanc|student|studying|graduate|degree|exam|acca|css|mdcat|fsc|o\s*level|a\s*level|"
+    r"married|unmarried|wife|husband|shaadi|parents|mother|father|brothers?|family|gym|weight|goal|plan"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def _get_user_memory_lock(user_id: str) -> threading.Lock:
+    with _MEMORY_LOCKS_GUARD:
+        if len(_USER_MEMORY_LOCKS) > 2000:
+            _USER_MEMORY_LOCKS.clear()
+        lock = _USER_MEMORY_LOCKS.get(user_id)
+        if lock is None:
+            lock = threading.Lock()
+            _USER_MEMORY_LOCKS[user_id] = lock
+        return lock
+
+
+def _should_refresh_memory(total_queries: int, user_text: str = "") -> bool:
+    """
+    ChatGPT-style memory refresh trigger (always async, 0ms latency):
+    - Triggers immediately on turns 1, 2, 4, and every 3rd turn thereafter (7, 10, 13...).
+    - Also triggers immediately on ANY turn (including 3, 5, 6, 8...) with explicit remember/forget
+      cues or substantive non-boilerplate text (>= 18 chars) so personal facts are never missed.
+    """
     if total_queries <= 0:
         return False
+    txt = (user_text or "").strip()
+    if txt and _MEMORY_CUE_RE.search(txt):
+        return True
+    if txt:
+        low = txt.lower()
+        if low.startswith("daily check-in"):
+            return False
+        if len(txt) >= 18 and not _is_pure_greeting(txt) and not _is_meta_or_ack_turn(txt):
+            return True
     if total_queries in (1, 2, 4):
         return True
     return total_queries >= 7 and (total_queries - 4) % 3 == 0
@@ -203,42 +249,106 @@ def _schedule_memory_update(
     total_queries: int,
 ) -> None:
     """
-    Refreshes a user's compact long-term memory card asynchronously on a daemon thread
-    on queries 1, 2, 4, and every 3rd turn thereafter — adds 0ms to user response latency.
-    Captures verified personal facts, constraints, AND active commitments/goals for accountability.
+    Refreshes a user's cross-chat long-term memory card asynchronously on a daemon thread
+    with a per-user lock and fresh DB read (prevents quick-reply overwrite races) — 0ms latency.
+    Captures verified personal facts, constraints, goals, AND explicit remember/forget updates.
     """
     if not groq_client or not user_id:
         return
-    if not _should_refresh_memory(total_queries):
+    if not _should_refresh_memory(total_queries, user_text):
         return
 
     recent_snippet_lines = []
     for turn in (history or [])[-8:]:
         r = "User" if turn.get("role") == "user" else "Assistant"
         recent_snippet_lines.append(f"{r}: {(turn.get('content') or '')[:260]}")
-    recent_snippet_lines.append(f"User: {(user_text or '')[:320]}")
+    recent_snippet_lines.append(f"User: {(user_text or '')[:400]}")
     recent_snippet_lines.append(f"Assistant: {(ai_reply or '')[:300]}")
     transcript_block = "\n".join(recent_snippet_lines)
 
     def _worker():
+        lock = _get_user_memory_lock(user_id)
+        with lock:
+            latest_mem = existing_memory or ""
+            try:
+                fresh_u = get_user_by_identifier(user_id)
+                if fresh_u is not None:
+                    latest_mem = (fresh_u.get("memory_summary") or "").strip()
+            except Exception:
+                pass
+
+            prompt = (
+                "Update this user's cross-chat long-term profile memory card based ONLY on verified facts they shared.\n"
+                "Rules:\n"
+                "- Output 2 to 8 concise plain-text bullet facts starting with '- ' (max 850 characters total, NO markdown bolding or headers).\n"
+                "- Capture concrete personal facts: gender (if clear), age, city/living setup, job/business/studies/exams, skills, core struggles/goals, hard constraints (e.g. lives with mother, cannot relocate), preferences, and active commitments.\n"
+                "- Preserve still-valid facts from Existing Memory, merge/update any changed facts, and add newly revealed facts. Never guess or invent facts.\n"
+                "- If the user explicitly asked to forget or correct a specific fact, remove or update it cleanly.\n"
+                "- If the user explicitly asked to clear/forget ALL memory about them, output exactly: CLEAR\n"
+                "- If Existing Memory is empty and the user has NOT shared ANY concrete personal fact or struggle yet (e.g. only said 'Hi' or 'What is life'), output exactly: NONE\n\n"
+                f"Existing Memory:\n{latest_mem or '(none yet)'}\n\n"
+                f"Recent Conversation:\n{transcript_block}\n\n"
+                "Updated Memory Card:"
+            )
+            for model_id, supports_effort in GROQ_MEMORY_MODELS:
+                try:
+                    kwargs = {
+                        "model": model_id,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.2,
+                        "max_completion_tokens": 550 if supports_effort else 320,
+                    }
+                    if supports_effort:
+                        kwargs["reasoning_effort"] = "low"
+                    try:
+                        resp = groq_client.chat.completions.create(**kwargs)
+                    except TypeError:
+                        kwargs.pop("reasoning_effort", None)
+                        kwargs["max_tokens"] = kwargs.pop("max_completion_tokens")
+                        resp = groq_client.chat.completions.create(**kwargs)
+
+                    summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip(), strip_lists=False)
+                    low = summary.lower().strip(".! ")
+                    if low == "clear":
+                        update_user_memory_summary(user_id, "", allow_empty=True)
+                        return
+                    if low in ("", "none", "n/a", "(none yet)", "no personal facts", "no facts yet"):
+                        return
+                    if len(summary) >= 12:
+                        update_user_memory_summary(user_id, summary[:950])
+                        return
+                except Exception as e:
+                    print(f"[Memory Summary Warning] {model_id} failed for {user_id}: {e}")
+                    continue
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _schedule_conversation_title(user_id: str, conversation_id: str, user_text: str, ai_reply: str) -> None:
+    """Refines a brand-new conversation's title asynchronously into a crisp 3–5 word ChatGPT-style title."""
+    if not groq_client or not user_id or not conversation_id:
+        return
+    u_clean = (user_text or "").strip()
+    if len(u_clean) < 12:
+        return
+
+    def _worker():
         prompt = (
-            "Update this user's compact long-term profile memory card based ONLY on verified facts they shared.\n"
+            "Write a crisp 2 to 5 word sidebar title for this conversation (like ChatGPT).\n"
             "Rules:\n"
-            "- Output 2 to 5 short plain-text bullet facts (max 420 characters total, NO markdown bolding or headers).\n"
-            "- Capture concrete personal facts: gender (if clear), age, city/living setup, job/studies/exams, skills, core struggle/goals, hard constraints (e.g. lives with mother, cannot relocate), and any active commitment or next step.\n"
-            "- Preserve still-valid facts from Existing Memory and add new ones. Never guess or invent facts.\n"
-            "- If the user has not shared ANY concrete personal fact or struggle yet (e.g. only said 'Hi' or 'What is life'), output exactly: NONE\n\n"
-            f"Existing Memory:\n{existing_memory or '(none yet)'}\n\n"
-            f"Recent Conversation:\n{transcript_block}\n\n"
-            "Updated Memory Card:"
+            "- Plain text only, NO quotes, NO emojis, NO punctuation at the end, max 42 characters.\n"
+            "- Capture the core topic (e.g. 'ACCA Exam Prep', 'Gym & Routine Plan', 'Setting Friend Boundaries').\n\n"
+            f"User: {u_clean[:280]}\n"
+            f"Assistant: {(ai_reply or '')[:220]}\n\n"
+            "Title:"
         )
         for model_id, supports_effort in GROQ_MEMORY_MODELS:
             try:
                 kwargs = {
                     "model": model_id,
                     "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.2,
-                    "max_completion_tokens": 450 if supports_effort else 240,
+                    "temperature": 0.3,
+                    "max_completion_tokens": 80 if supports_effort else 32,
                 }
                 if supports_effort:
                     kwargs["reasoning_effort"] = "low"
@@ -249,15 +359,15 @@ def _schedule_memory_update(
                     kwargs["max_tokens"] = kwargs.pop("max_completion_tokens")
                     resp = groq_client.chat.completions.create(**kwargs)
 
-                summary = _sanitize_ai_reply((resp.choices[0].message.content or "").strip(), strip_lists=False)
-                low = summary.lower().strip(".! ")
-                if low in ("", "none", "n/a", "(none yet)", "no personal facts", "no facts yet"):
-                    return
-                if len(summary) >= 12:
-                    update_user_memory_summary(user_id, summary[:480])
+                raw = (resp.choices[0].message.content or "").strip()
+                first_line = raw.splitlines()[0] if raw else ""
+                clean = re.sub(r"^[\-\*\d\.\s\"'`]+|[\"'`\.!?:;]+$", "", first_line).strip()
+                clean = re.sub(r"\s+", " ", clean)[:48]
+                if 3 <= len(clean) <= 48 and clean.lower() not in ("title", "new chat", "none"):
+                    update_conversation(user_id, conversation_id, title=clean)
                     return
             except Exception as e:
-                print(f"[Memory Summary Warning] {model_id} failed for {user_id}: {e}")
+                print(f"[Title Gen Warning] {model_id} failed for {conversation_id}: {e}")
                 continue
 
     threading.Thread(target=_worker, daemon=True).start()
@@ -1263,7 +1373,7 @@ async def customer_chat_head():
 
 @app.get("/api/chat/history")
 async def api_chat_history(request: Request):
-    """Returns the signed-in user's recent saved chat history (UTC 'Z' timestamps) and daily streak."""
+    """Returns the signed-in user's saved chat history (scoped to conversation_id or latest thread) and conversations list."""
     user_id = get_authenticated_user_id(request)
     if not user_id:
         return JSONResponse(
@@ -1278,12 +1388,174 @@ async def api_chat_history(request: Request):
         )
         clear_user_session_cookie(resp)
         return resp
-    history = get_recent_chat_history(user["phone_number"], limit=CHAT_HISTORY_UI_LIMIT)
-    streak = get_user_streak(user["phone_number"])
+    uid = user["phone_number"]
+    conversations = list_user_conversations(uid, limit=60)
+    req_cid = str(request.query_params.get("conversation_id") or "").strip() or None
+    if req_cid:
+        if not get_user_conversation(uid, req_cid):
+            return JSONResponse({"status": "error", "message": "Conversation not found."}, status_code=404)
+        active_cid = req_cid
+    else:
+        active_cid = conversations[0]["id"] if conversations else ""
+    history = get_recent_chat_history(uid, limit=CHAT_HISTORY_UI_LIMIT, conversation_id=active_cid or None)
+    streak = get_user_streak(uid)
     return JSONResponse(
-        {"status": "ok", "messages": history, "user": _public_user_payload(user, streak=streak)},
+        {
+            "status": "ok",
+            "messages": history,
+            "conversations": conversations,
+            "active_conversation_id": active_cid,
+            "user": _public_user_payload(user, streak=streak),
+        },
         headers=NO_CACHE_HEADERS,
     )
+
+
+# ── Multi-Conversation CRUD & Cross-Chat Memory Management (ChatGPT-Style) ─
+
+def _require_authenticated_user(request: Request):
+    user_id = get_authenticated_user_id(request)
+    if not user_id:
+        return None, JSONResponse(
+            {"status": "error", "code": "unauthenticated", "message": "Please sign in first."},
+            status_code=401,
+        )
+    user = get_user_by_identifier(user_id)
+    if not user:
+        resp = JSONResponse(
+            {"status": "error", "code": "unauthenticated", "message": "Session expired."},
+            status_code=401,
+        )
+        clear_user_session_cookie(resp)
+        return None, resp
+    return user, None
+
+
+@app.get("/api/conversations")
+async def api_list_conversations(request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    convs = list_user_conversations(user["phone_number"], limit=60)
+    return JSONResponse({"status": "ok", "conversations": convs}, headers=NO_CACHE_HEADERS)
+
+
+@app.post("/api/conversations")
+async def api_create_conversation(request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    title = "New chat"
+    try:
+        data = await request.json()
+        if isinstance(data, dict) and data.get("title"):
+            title = str(data.get("title")).strip() or "New chat"
+    except Exception:
+        pass
+    conv = create_conversation(user["phone_number"], title=title)
+    if not conv:
+        return JSONResponse({"status": "error", "message": "Could not create conversation."}, status_code=500)
+    return JSONResponse(
+        {
+            "status": "ok",
+            "conversation": conv,
+            "conversations": list_user_conversations(user["phone_number"], limit=60),
+        },
+        headers=NO_CACHE_HEADERS,
+    )
+
+
+@app.get("/api/conversations/{conversation_id}/messages")
+async def api_get_conversation_messages(conversation_id: str, request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    uid = user["phone_number"]
+    conv = get_user_conversation(uid, conversation_id)
+    if not conv:
+        return JSONResponse({"status": "error", "message": "Conversation not found."}, status_code=404)
+    msgs = get_recent_chat_history(uid, limit=CHAT_HISTORY_UI_LIMIT, conversation_id=conversation_id)
+    return JSONResponse(
+        {"status": "ok", "conversation": conv, "messages": msgs},
+        headers=NO_CACHE_HEADERS,
+    )
+
+
+@app.patch("/api/conversations/{conversation_id}")
+async def api_update_conversation(conversation_id: str, request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "Invalid request payload."}, status_code=400)
+    title = data.get("title") if "title" in data else None
+    is_pinned = data.get("is_pinned") if "is_pinned" in data else None
+    updated = update_conversation(user["phone_number"], conversation_id, title=title, is_pinned=is_pinned)
+    if not updated:
+        return JSONResponse({"status": "error", "message": "Conversation not found."}, status_code=404)
+    return JSONResponse(
+        {
+            "status": "ok",
+            "conversation": updated,
+            "conversations": list_user_conversations(user["phone_number"], limit=60),
+        },
+        headers=NO_CACHE_HEADERS,
+    )
+
+
+@app.delete("/api/conversations/{conversation_id}")
+async def api_delete_conversation(conversation_id: str, request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    deleted = delete_conversation(user["phone_number"], conversation_id)
+    if not deleted:
+        return JSONResponse({"status": "error", "message": "Conversation not found."}, status_code=404)
+    convs = list_user_conversations(user["phone_number"], limit=60)
+    return JSONResponse(
+        {"status": "ok", "deleted": True, "conversations": convs},
+        headers=NO_CACHE_HEADERS,
+    )
+
+
+@app.get("/api/user/memory")
+async def api_get_user_memory(request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    return JSONResponse(
+        {"status": "ok", "memory_summary": (user.get("memory_summary") or "").strip()},
+        headers=NO_CACHE_HEADERS,
+    )
+
+
+@app.put("/api/user/memory")
+async def api_update_user_memory(request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({"status": "error", "message": "Invalid request payload."}, status_code=400)
+    raw_mem = str(data.get("memory_summary") or "").strip()[:950]
+    ok = update_user_memory_summary(user["phone_number"], raw_mem, allow_empty=True)
+    if not ok:
+        return JSONResponse({"status": "error", "message": "Could not update memory."}, status_code=500)
+    return JSONResponse({"status": "ok", "memory_summary": raw_mem}, headers=NO_CACHE_HEADERS)
+
+
+@app.delete("/api/user/memory")
+async def api_delete_user_memory(request: Request):
+    user, err = _require_authenticated_user(request)
+    if err:
+        return err
+    ok = update_user_memory_summary(user["phone_number"], "", allow_empty=True)
+    if not ok:
+        return JSONResponse({"status": "error", "message": "Could not clear memory."}, status_code=500)
+    return JSONResponse({"status": "ok", "memory_summary": ""}, headers=NO_CACHE_HEADERS)
 
 
 @app.post("/api/chat/feedback")
@@ -1327,7 +1599,7 @@ async def serve_static_asset(filename: str):
 
 @app.get("/", response_class=HTMLResponse)
 async def customer_chat(request: Request):
-    """Customer-facing mobile chat UI — server-hydrates auth, streak & recent chat history on first paint."""
+    """Customer-facing mobile chat UI — server-hydrates auth, streak, conversations & active chat history on first paint."""
     auth_config = {
         "google_enabled": _is_google_oauth_enabled(),
         "guest_preview_used": has_used_guest_preview(request),
@@ -1335,12 +1607,18 @@ async def customer_chat(request: Request):
     user_id = get_authenticated_user_id(request)
     clear_stale = False
     initial_history: list[dict] = []
+    initial_conversations: list[dict] = []
+    active_conv_id = ""
     if user_id:
         user = get_user_by_identifier(user_id)
         if user:
-            streak = get_user_streak(user["phone_number"])
+            uid = user["phone_number"]
+            streak = get_user_streak(uid)
             initial_auth = {"authenticated": True, "user": _public_user_payload(user, streak=streak), **auth_config}
-            initial_history = get_recent_chat_history(user["phone_number"], limit=CHAT_HISTORY_UI_LIMIT)
+            initial_conversations = list_user_conversations(uid, limit=60)
+            if initial_conversations:
+                active_conv_id = initial_conversations[0]["id"]
+                initial_history = get_recent_chat_history(uid, limit=CHAT_HISTORY_UI_LIMIT, conversation_id=active_conv_id)
         else:
             initial_auth = {"authenticated": False, "user": None, **auth_config}
             clear_stale = True
@@ -1348,7 +1626,12 @@ async def customer_chat(request: Request):
         initial_auth = {"authenticated": False, "user": None, **auth_config}
 
     resp = HTMLResponse(
-        content=render_chat_html(initial_auth=initial_auth, initial_history=initial_history),
+        content=render_chat_html(
+            initial_auth=initial_auth,
+            initial_history=initial_history,
+            initial_conversations=initial_conversations,
+            active_conversation_id=active_conv_id,
+        ),
         status_code=200,
         headers=PAGE_CACHE_HEADERS,
     )
@@ -1999,7 +2282,13 @@ async def receive_whatsapp(request: Request):
             ai_reply = f"[Demo Mode] Hassan AI: I received your question: '{user_text}'."
 
         deduct_trial = _should_deduct_trial(status, u_pre, user_text)
-        u_info = complete_chat_turn(sender_phone, user_text, ai_reply, deduct_trial=deduct_trial)
+        u_info = complete_chat_turn(
+            sender_phone,
+            user_text,
+            ai_reply,
+            deduct_trial=deduct_trial,
+            reuse_latest_conversation=True,
+        )
         _schedule_memory_update(
             u_info["phone_number"],
             u_pre.get("memory_summary", ""),
@@ -2008,6 +2297,8 @@ async def receive_whatsapp(request: Request):
             ai_reply,
             int(u_info.get("total_queries") or 0),
         )
+        if u_info.get("_needs_ai_title") and u_info.get("_conversation_id"):
+            _schedule_conversation_title(u_info["phone_number"], u_info["_conversation_id"], user_text, ai_reply)
 
         if status == "free_trial":
             remaining = get_user_trial_limit(u_info) - (u_info.get("trial_questions_used") or 0)
@@ -2247,9 +2538,26 @@ async def process_chat(request: Request):
     if not can_chat:
         return {"reply": PAYWALL_TEXT, "paywalled": True, "user": _public_user_payload(current_user)}
 
-    # 7. Retrieve Conversation History (20 messages = 10 full turns) & Context-Aware Knowledge Search
+    # 7. Retrieve Conversation-Scoped History (20 messages = 10 turns) + Cross-Chat Long-Term Memory
     _maybe_capture_consultation_lead(current_user, sender_id, user_text)
-    history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
+    req_conv_id = str(data.get("conversation_id") or "").strip() or None
+    start_new_chat = bool(data.get("new_chat")) and not is_bridge
+    if start_new_chat:
+        req_conv_id = None
+        history = []
+        reuse_latest_conv = False
+    elif req_conv_id:
+        if not get_user_conversation(sender_id, req_conv_id):
+            req_conv_id = None
+            history = []
+            reuse_latest_conv = False
+        else:
+            history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES, conversation_id=req_conv_id)
+            reuse_latest_conv = False
+    else:
+        history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
+        reuse_latest_conv = True
+
     retrieval_count = 6 if status == "subscribed" else 3
     rag_query = build_rag_search_query(user_text, history=history, user_memory=current_user.get("memory_summary", ""))
     matching_chunks = search_knowledge(rag_query, n_results=retrieval_count)
@@ -2288,7 +2596,16 @@ async def process_chat(request: Request):
 
     # Single pooled DB round trip: save user + assistant messages, update usage, return updated user
     deduct_trial = _should_deduct_trial(status, current_user, user_text)
-    u_info = complete_chat_turn(sender_id, user_text, ai_reply, deduct_trial=deduct_trial)
+    u_info = complete_chat_turn(
+        sender_id,
+        user_text,
+        ai_reply,
+        deduct_trial=deduct_trial,
+        conversation_id=req_conv_id,
+        reuse_latest_conversation=reuse_latest_conv,
+    )
+    conv_id_used = u_info.get("_conversation_id") or req_conv_id or ""
+    conv_obj = u_info.get("_conversation")
     _schedule_memory_update(
         sender_id,
         current_user.get("memory_summary", ""),
@@ -2297,6 +2614,8 @@ async def process_chat(request: Request):
         ai_reply,
         int(u_info.get("total_queries") or 0),
     )
+    if u_info.get("_needs_ai_title") and conv_id_used:
+        _schedule_conversation_title(sender_id, conv_id_used, user_text, ai_reply)
 
     welcome_prefix = ""
     if status == "subscribed" and not u_info.get("welcome_sent"):
@@ -2328,6 +2647,8 @@ async def process_chat(request: Request):
     return {
         "reply": welcome_prefix + ai_reply,
         "trial_exhausted": trial_exhausted,
+        "conversation_id": conv_id_used,
+        "conversation": conv_obj,
         "user": _public_user_payload(u_info, streak=get_user_streak(sender_id)),
     }
 
@@ -2516,7 +2837,16 @@ async def api_chat_import_preview(request: Request):
         str(data.get("user_text") or ""),
         str(data.get("ai_reply") or ""),
     )
-    return JSONResponse({"status": "ok", "imported": imported}, headers=NO_CACHE_HEADERS)
+    convs = list_user_conversations(user_id, limit=60)
+    return JSONResponse(
+        {
+            "status": "ok",
+            "imported": imported,
+            "conversations": convs,
+            "active_conversation_id": convs[0]["id"] if convs else "",
+        },
+        headers=NO_CACHE_HEADERS,
+    )
 
 
 # ── Authenticated Streaming Chat Endpoint (SSE, Zero Nginx Buffering) ──────
@@ -2664,7 +2994,24 @@ async def process_chat_stream(request: Request):
         )
 
     _maybe_capture_consultation_lead(current_user, sender_id, user_text)
-    history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
+    req_conv_id = str(data.get("conversation_id") or "").strip() or None
+    start_new_chat = bool(data.get("new_chat"))
+    if start_new_chat:
+        req_conv_id = None
+        history = []
+        reuse_latest_conv = False
+    elif req_conv_id:
+        if not get_user_conversation(sender_id, req_conv_id):
+            req_conv_id = None
+            history = []
+            reuse_latest_conv = False
+        else:
+            history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES, conversation_id=req_conv_id)
+            reuse_latest_conv = False
+    else:
+        history = get_recent_chat_history(sender_id, limit=CHAT_HISTORY_CONTEXT_MESSAGES)
+        reuse_latest_conv = True
+
     retrieval_count = 6 if status == "subscribed" else 3
     rag_query = build_rag_search_query(user_text, history=history, user_memory=current_user.get("memory_summary", ""))
     matching_chunks = search_knowledge(rag_query, n_results=retrieval_count)
@@ -2712,7 +3059,16 @@ async def process_chat_stream(request: Request):
                 return
 
         deduct_trial = _should_deduct_trial(status, current_user, user_text)
-        u_info = complete_chat_turn(sender_id, user_text, ai_reply, deduct_trial=deduct_trial)
+        u_info = complete_chat_turn(
+            sender_id,
+            user_text,
+            ai_reply,
+            deduct_trial=deduct_trial,
+            conversation_id=req_conv_id,
+            reuse_latest_conversation=reuse_latest_conv,
+        )
+        conv_id_used = u_info.get("_conversation_id") or req_conv_id or ""
+        conv_obj = u_info.get("_conversation")
         _schedule_memory_update(
             sender_id,
             current_user.get("memory_summary", ""),
@@ -2721,6 +3077,8 @@ async def process_chat_stream(request: Request):
             ai_reply,
             int(u_info.get("total_queries") or 0),
         )
+        if u_info.get("_needs_ai_title") and conv_id_used:
+            _schedule_conversation_title(sender_id, conv_id_used, user_text, ai_reply)
 
         welcome_prefix = ""
         if status == "subscribed" and not u_info.get("welcome_sent"):
@@ -2748,6 +3106,8 @@ async def process_chat_stream(request: Request):
             "type": "done",
             "reply": welcome_prefix + final_display,
             "trial_exhausted": trial_exhausted,
+            "conversation_id": conv_id_used,
+            "conversation": conv_obj,
             "user": _public_user_payload(u_info, streak=get_user_streak(sender_id)),
         })
 

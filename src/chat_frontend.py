@@ -80,8 +80,13 @@ def _get_base_template() -> str:
     return _TEMPLATE_BASE_HTML
 
 
-def render_chat_html(initial_auth: dict | None = None, initial_history: list[dict] | None = None) -> str:
-    """Renders the chat UI with server-side hydrated auth & chat history (eliminates waterfall)."""
+def render_chat_html(
+    initial_auth: dict | None = None,
+    initial_history: list[dict] | None = None,
+    initial_conversations: list[dict] | None = None,
+    active_conversation_id: str = "",
+) -> str:
+    """Renders the chat UI with server-side hydrated auth, conversations & active chat history."""
     base = _get_base_template()
     if initial_auth is None:
         initial_auth = {
@@ -91,11 +96,15 @@ def render_chat_html(initial_auth: dict | None = None, initial_history: list[dic
         }
     auth_json = json.dumps(initial_auth, separators=(",", ":")).replace("</", "<\\/")
     history_json = json.dumps(initial_history or [], separators=(",", ":")).replace("</", "<\\/")
+    conversations_json = json.dumps(initial_conversations or [], separators=(",", ":")).replace("</", "<\\/")
+    active_conv_json = json.dumps(str(active_conversation_id or "")).replace("</", "<\\/")
     show_onboarding_modal = (not initial_auth.get("authenticated")) and bool(initial_auth.get("guest_preview_used"))
     onboarding_cls = " active" if show_onboarding_modal else ""
     return (
         base
         .replace("__INITIAL_AUTH_JSON__", auth_json)
         .replace("__INITIAL_HISTORY_JSON__", history_json)
+        .replace("__INITIAL_CONVERSATIONS_JSON__", conversations_json)
+        .replace("__INITIAL_ACTIVE_CONVERSATION_JSON__", active_conv_json)
         .replace("__ONBOARDING_MODAL_CLASS__", onboarding_cls)
     )

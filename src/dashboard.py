@@ -2476,9 +2476,10 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     : (isLimitReached
                         ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.12);font-size:10px;padding:2px 6px;">LIMIT ' + usedTrial + '/' + maxTrial + '</span>'
                         : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;">TRIAL ' + usedTrial + '/' + maxTrial + '</span>');
+                const chatCntMeta = (c.conversation_count || 0) > 1 ? ' · ' + c.conversation_count + ' chats' : '';
                 return '<button type="button" class="chat-user-item' + activeCls + '" data-uid="' + escapeHtml(c.user_id) + '" onclick="selectConversation(this.dataset.uid)">'
                     + '<div class="chat-user-row"><span class="chat-user-name">' + escapeHtml(c.name || 'User') + '</span>' + badge + '</div>'
-                    + '<div class="chat-user-row"><span class="chat-user-meta">' + escapeHtml(contact) + '</span><span class="chat-user-meta">' + (c.user_message_count || 0) + ' Qs</span></div>'
+                    + '<div class="chat-user-row"><span class="chat-user-meta">' + escapeHtml(contact) + '</span><span class="chat-user-meta">' + (c.user_message_count || 0) + ' Qs' + chatCntMeta + '</span></div>'
                     + '<div class="chat-user-preview">' + escapeHtml(c.last_user_preview || '') + '</div>'
                     + '<div class="chat-user-meta">' + escapeHtml(formatChatTime(c.last_message_at)) + '</div>'
                     + '</button>';
@@ -2533,12 +2534,13 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.12);font-size:10px;padding:2px 6px;margin-left:6px;">LIMIT REACHED (' + convUsedTrial + '/' + maxConvTrial + ')</span>'
                     : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">TRIAL ' + convUsedTrial + '/' + maxConvTrial + '</span>');
 
+            const threadCountTxt = (conv.conversation_count || 0) > 1 ? ' · ' + conv.conversation_count + ' chats' : '';
             headerEl.innerHTML =
                 '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'
                 + '<button type="button" onclick="closeMobileConversationThread()" class="chat-mobile-back">← Chats</button>'
                 + '<div style="min-width:0;">'
                 + '<div style="font-size:14px;font-weight:600;color:#ffffff;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span>' + escapeHtml(conv.name || 'User') + '</span>' + headerPlanBadge + '</div>'
-                + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(subtitle) + ' · ' + (conv.message_count || 0) + ' msgs</div>'
+                + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(subtitle) + ' · ' + (conv.message_count || 0) + ' msgs' + threadCountTxt + '</div>'
                 + '</div>'
                 + '</div>'
                 + '<button type="button" data-target="' + escapeHtml(activateTarget) + '" onclick="openActivateModal(this.dataset.target)" class="btn-sm-action">Manage</button>';
@@ -2553,11 +2555,18 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 ? '<div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.22);border-radius:10px;padding:10px 12px;font-size:12px;color:#cbd5e1;line-height:1.45;white-space:pre-wrap;"><div style="font-size:10.5px;font-weight:700;color:#38bdf8;letter-spacing:0.4px;text-transform:uppercase;margin-bottom:4px;">🧠 Long-Term User Memory Card</div>' + escapeHtml(conv.memory_summary) + '</div>'
                 : '';
 
+            let lastConvId = null;
             bodyEl.innerHTML = memoryHtml + msgs.map(m => {{
+                let divider = '';
+                if (m.conversation_id && m.conversation_id !== lastConvId) {{
+                    lastConvId = m.conversation_id;
+                    const tLabel = m.conversation_title || 'Chat';
+                    divider = '<div style="display:flex;align-items:center;gap:8px;margin:8px 0 4px;font-size:11px;font-weight:600;color:#94a3b8;"><span style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></span><span>💬 ' + escapeHtml(tLabel) + '</span><span style="flex:1;height:1px;background:rgba(255,255,255,0.08);"></span></div>';
+                }}
                 const isUser = m.role === 'user';
                 const cls = isUser ? 'chat-msg chat-msg-user' : 'chat-msg chat-msg-assistant';
                 const who = isUser ? (conv.name || 'User') : 'Hassan AI';
-                return '<div class="' + cls + '">'
+                return divider + '<div class="' + cls + '">'
                     + '<div class="chat-msg-label"><span>' + escapeHtml(who) + '</span><span>' + escapeHtml(formatChatTime(m.created_at)) + '</span></div>'
                     + '<div>' + escapeHtml(m.content || '') + '</div>'
                     + '</div>';
