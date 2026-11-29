@@ -363,8 +363,9 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn("BASIC (PKR", r_dash.text)
         self.assertNotIn("1-on-1 Coaching Leads", r_dash.text)
 
-        # Paywall text shows PKR 1,000 single plan with no drops/tiers
-        self.assertIn("PKR 1,000/month", server.PAYWALL_TEXT)
+        # Paywall text is a concise 1-line 300 Rs statement with no 1,000 or legacy tiers
+        self.assertIn("300 Rs", server.PAYWALL_TEXT)
+        self.assertNotIn("1,000", server.PAYWALL_TEXT)
         self.assertNotIn("BASIC", server.PAYWALL_TEXT)
         self.assertNotIn("drops", server.PAYWALL_TEXT)
 
@@ -615,8 +616,8 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
             self.assertFalse(ok_j, f"Expected junk chunk to be rejected: {junk[:60]}")
 
     def test_five_free_trial_and_instant_signup_referral_bonus_and_wa_buttons(self):
-        # Verify default free trial is 5 and UI has WhatsApp screenshot + share buttons
-        self.assertEqual(config.FREE_TRIAL_QUESTIONS, 5)
+        # Verify default free trial is 8 and UI has WhatsApp screenshot + share buttons
+        self.assertEqual(config.FREE_TRIAL_QUESTIONS, 8)
         r_home = self.client.get("/")
         self.assertEqual(r_home.status_code, 200)
         self.assertIn("openWhatsAppPaymentProof()", r_home.text)

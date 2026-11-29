@@ -941,8 +941,12 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 140ms var(--ease-out), opacity 140ms ease;
+            transition: transform 140ms var(--ease-out), opacity 140ms ease, background-color 140ms ease;
             flex-shrink: 0;
+        }
+
+        .send-button.idle {
+            opacity: 0.32;
         }
 
         .send-button:active {
@@ -950,10 +954,8 @@
         }
 
         .send-button:disabled {
-            background: #0d0d0d;
-            color: #ffffff;
-            opacity: 0.9;
-            cursor: default;
+            opacity: 0.32;
+            cursor: not-allowed;
             transform: none;
         }
 
@@ -1638,6 +1640,38 @@
             color: var(--text-primary);
         }
 
+        .header-more-wrap {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .header-more-popover {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 212px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 18px;
+            padding: 6px;
+            box-shadow: var(--shadow-popover);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            opacity: 0;
+            transform: scale(0.95);
+            transform-origin: top right;
+            pointer-events: none;
+            transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+            z-index: 60;
+        }
+
+        .header-more-popover.open {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
         .feedback-anchor-wrap {
             position: relative;
             display: inline-flex;
@@ -1758,6 +1792,7 @@
             .modal-card,
             .msg-row,
             .feedback-popover,
+            .header-more-popover,
             .toast-notify {
                 animation: none !important;
                 transition: opacity 150ms ease !important;
@@ -1876,17 +1911,17 @@
                         <div class="quick-pay-item">
                             <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <span class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</span>
+                            <button type="button" class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
                         </div>
                         <div class="quick-pay-item">
                             <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <span class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</span>
+                            <button type="button" class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
                         </div>
                         <div class="quick-pay-item">
                             <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
                                     style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                            <span class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</span>
+                            <button type="button" class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
                         </div>
                     </div>
                 </details>
@@ -1894,21 +1929,21 @@
 
             <!-- Bottom User Profile Bar (Screenshot 2) -->
             <div class="drawer-user-footer" id="sidebar-user-card">
-                <div class="drawer-user-left">
-                    <div class="user-avatar-img" id="sidebar-user-avatar">HF</div>
+                <div class="drawer-user-left" onclick="handleDrawerAccountAction()" style="cursor: pointer;">
+                    <div class="user-avatar-img" id="sidebar-user-avatar">H</div>
                     <div class="user-meta-info">
                         <div class="user-meta-name" id="sidebar-user-name">Guest User</div>
-                        <div class="user-meta-auth" id="sidebar-user-auth">Free Trial</div>
+                        <div class="user-meta-auth" id="sidebar-user-auth">Tap to sign in</div>
                         <span id="session-status-text" style="display:none;">AI Digital Mentor</span>
                     </div>
                 </div>
-                <button class="drawer-close-btn" title="Switch Account / Sign Out" aria-label="Sign Out"
-                    onclick="resetUserSession()">
+                <button type="button" id="drawer-account-action-btn" class="drawer-close-btn"
+                    title="Sign In" aria-label="Sign In" onclick="handleDrawerAccountAction()">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" y1="12" x2="3" y2="12" />
                     </svg>
                 </button>
             </div>
@@ -1919,17 +1954,17 @@
             <!-- Floating Top Header (Screenshot 1 & 3) -->
             <header class="chat-header">
                 <div class="header-left">
-                    <button class="hamburger-btn" id="header-hamburger-trigger" onclick="toggleDrawer(true)"
+                    <button type="button" class="hamburger-btn" id="header-hamburger-trigger" onclick="toggleDrawer(true)"
                         aria-label="Open Menu">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round">
+                            stroke-width="2" stroke-linecap="round" aria-hidden="true">
                             <line x1="5" y1="9" x2="19" y2="9"></line>
                             <line x1="5" y1="15" x2="13" y2="15"></line>
                         </svg>
                     </button>
 
                     <button type="button" id="plan-badge-pill" class="badge-pill trial" onclick="handlePlanBadgeClick()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                             <path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z" />
                         </svg>
                         <span>Upgrade</span>
@@ -1942,29 +1977,81 @@
                             onclick="triggerDailyCheckIn()" title="Daily Check-In Streak" style="display:none;">
                             1d
                         </button>
-                        <button type="button" class="btn-icon" title="Daily Check-In" aria-label="Daily Check-In"
-                            onclick="triggerDailyCheckIn()">
+                        <button type="button" id="new-chat-btn" class="btn-icon" title="New chat" aria-label="New chat"
+                            onclick="startNewChat()">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                             </svg>
                         </button>
-                        <button type="button" class="btn-icon" title="Invite Friends" aria-label="Invite Friends"
-                            onclick="openReferralModal()">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round">
-                                <circle cx="5" cy="12" r="1.4" fill="currentColor"></circle>
-                                <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
-                                <circle cx="19" cy="12" r="1.4" fill="currentColor"></circle>
-                            </svg>
-                        </button>
+                        <div class="header-more-wrap">
+                            <button type="button" id="header-more-btn" class="btn-icon" title="More options"
+                                aria-label="More options" onclick="toggleHeaderMoreMenu(event)">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                    <circle cx="5" cy="12" r="1.4" fill="currentColor"></circle>
+                                    <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
+                                    <circle cx="19" cy="12" r="1.4" fill="currentColor"></circle>
+                                </svg>
+                            </button>
+                            <div id="header-more-popover" class="header-more-popover" role="group" aria-label="Chat options">
+                                <button type="button" id="more-restore-history-btn" class="feedback-popover-item"
+                                    style="display:none;" onclick="closeHeaderMoreMenu(); restoreFullHistory();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="1 4 1 10 7 10"></polyline>
+                                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                                    </svg>
+                                    <span>Previous chat</span>
+                                </button>
+                                <button type="button" class="feedback-popover-item"
+                                    onclick="closeHeaderMoreMenu(); triggerDailyCheckIn();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <polyline points="12 7 12 12 15.5 14"></polyline>
+                                    </svg>
+                                    <span>Daily Check-In</span>
+                                </button>
+                                <button type="button" class="feedback-popover-item"
+                                    onclick="closeHeaderMoreMenu(); openReferralModal();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                                        <path d="M12 8v13"></path>
+                                        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                                        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"></path>
+                                    </svg>
+                                    <span>Invite Friends</span>
+                                </button>
+                                <button type="button" class="feedback-popover-item"
+                                    onclick="closeHeaderMoreMenu(); openDemoVideoModal();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <polygon points="10 8.5 16 12 10 15.5 10 8.5"></polygon>
+                                    </svg>
+                                    <span>Watch Demo</span>
+                                </button>
+                                <button type="button" id="more-auth-action-btn" class="feedback-popover-item"
+                                    onclick="closeHeaderMoreMenu(); handleDrawerAccountAction();">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                        <polyline points="16 17 21 12 16 7"></polyline>
+                                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                                    </svg>
+                                    <span id="more-auth-action-label">Sign in</span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </header>
 
             <!-- Subtle Trial Status Caption -->
-            <div class="trial-ticker" id="trial-ticker-bar">
+            <div class="trial-ticker" id="trial-ticker-bar" onclick="handleExpiredTickerClick()">
                 <span id="trial-count-label">__FREE_TRIAL_QUESTIONS__ free messages available</span>
                 <div class="trial-bar-container">
                     <div class="trial-bar-fill" id="trial-progress-bar" style="width: 0%;"></div>
@@ -2057,9 +2144,9 @@
                                 <line x1="8" y1="23" x2="16" y2="23"></line>
                             </svg>
                         </button>
-                        <button id="send-msg-btn" class="send-button" onclick="handleSendAction()" aria-label="Send message">
+                        <button type="button" id="send-msg-btn" class="send-button idle" onclick="handleSendOrStopAction()" aria-label="Send message">
                             <svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none"
-                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="12" y1="19" x2="12" y2="5"></line>
                                 <polyline points="5 12 12 5 19 12"></polyline>
                             </svg>
@@ -2076,6 +2163,8 @@
     <!-- ─── GOOGLE SIGN-IN MODAL (VERIFIED 1-TAP OAUTH ONLY) ────── -->
     <div class="modal-overlay__ONBOARDING_MODAL_CLASS__" id="onboarding-modal-overlay">
         <div class="modal-card">
+            <button type="button" id="ob-close-icon" class="modal-close-icon" onclick="closeAuthModalForPreview()"
+                aria-label="Close sign in" style="display:none;">✕</button>
             <div class="modal-header">
                 <div class="modal-avatar-badge">
                     <img src="/static/hassan_avatar.jpg" alt="Hassan Ali Farrukh" loading="eager" decoding="async">
@@ -2178,17 +2267,17 @@
                 <div class="quick-pay-item">
                     <span>EasyPaisa: <strong>__EASYPAISA_NUMBER__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <span class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</span>
+                    <button type="button" class="copy-pill" onclick="copySnippet('__EASYPAISA_NUMBER__', this)">Copy</button>
                 </div>
                 <div class="quick-pay-item">
                     <span>Allied Bank: <strong>__ALLIED_BANK_ACCOUNT__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <span class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</span>
+                    <button type="button" class="copy-pill" onclick="copySnippet('__ALLIED_BANK_ACCOUNT__', this)">Copy</button>
                 </div>
                 <div class="quick-pay-item">
                     <span>Raast: <strong>__RAAST_ID_NUMBER__</strong> <span
                             style="font-size:11px;color:var(--text-muted);display:block;">__ACCOUNT_TITLE__</span></span>
-                    <span class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</span>
+                    <button type="button" class="copy-pill" onclick="copySnippet('__RAAST_ID_NUMBER__', this)">Copy</button>
                 </div>
             </div>
 
@@ -2266,8 +2355,8 @@
                 <h2 class="modal-title" style="font-size: 16px;">Hassan AI — Real Demo</h2>
             </div>
             <div class="demo-video-frame" id="demo-video-slot"></div>
-            <button id="demo-modal-cta-btn" class="form-btn"
-                onclick="closeDemoVideoModal(); if (!APP_STATE.authenticated) initiateGoogleSignIn();">
+            <button type="button" id="demo-modal-cta-btn" class="form-btn"
+                onclick="closeDemoVideoModal(); if (!APP_STATE.authenticated) openAuthModal();">
                 Try __FREE_TRIAL_QUESTIONS__ Free Messages →
             </button>
         </div>
@@ -2341,6 +2430,8 @@
         let _aiReplySeq = 0;
         let _activeShareReplyKey = null;
         let _quoteAvatarImg = null;
+        let _activeStreamAbortController = null;
+        let _abortedByUser = false;
 
         // ── Consistent PKT (Asia/Karachi, UTC+5) Time Helpers (Matches Admin Dashboard) ──
         function parseUtcTimestamp(iso) {
@@ -2507,15 +2598,100 @@
             }
         }
 
-        const UPGRADE_DIAMOND_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z"/></svg>';
+        const UPGRADE_DIAMOND_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.6 2.8a2 2 0 0 1 2.8 0l7.8 7.8a2 2 0 0 1 0 2.8l-7.8 7.8a2 2 0 0 1-2.8 0l-7.8-7.8a2 2 0 0 1 0-2.8l7.8-7.8ZM12 7.5l-1.1 3.4-3.4 1.1 3.4 1.1L12 16.5l1.1-3.4 3.4-1.1-3.4-1.1L12 7.5Z"/></svg>';
+        const SEND_ARROW_SVG = '<svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>';
+        const STOP_SQUARE_SVG = '<svg id="send-btn-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>';
+        const CHECKMARK_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        const SIGN_IN_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
+        const SIGN_OUT_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
 
         function closeAllFeedbackPopovers() {
             document.querySelectorAll('.feedback-popover.open').forEach(el => el.classList.remove('open'));
         }
 
+        function closeHeaderMoreMenu() {
+            const pop = document.getElementById('header-more-popover');
+            if (pop) pop.classList.remove('open');
+        }
+
+        function toggleHeaderMoreMenu(ev) {
+            if (ev) ev.stopPropagation();
+            closeAllFeedbackPopovers();
+            const pop = document.getElementById('header-more-popover');
+            if (!pop) return;
+            const restoreBtn = document.getElementById('more-restore-history-btn');
+            if (restoreBtn) {
+                restoreBtn.style.display = (APP_STATE.authenticated && APP_STATE.historyLoaded && APP_STATE.inNewChatView) ? 'flex' : 'none';
+            }
+            const authLabel = document.getElementById('more-auth-action-label');
+            if (authLabel) {
+                authLabel.textContent = APP_STATE.authenticated ? 'Sign out' : 'Sign in';
+            }
+            pop.classList.toggle('open');
+        }
+
+        function startNewChat() {
+            closeHeaderMoreMenu();
+            closeAllFeedbackPopovers();
+            if (APP_STATE.isSending) {
+                stopActiveGeneration();
+            }
+            if (APP_STATE.isRecording) {
+                cancelVoiceRecording();
+            }
+            const hasUserMessages = !!document.querySelector('#chat-messages-flow .msg-row.user');
+            if (APP_STATE.authenticated) {
+                APP_STATE.inNewChatView = true;
+                injectInitialWelcome(APP_STATE.userName);
+            } else {
+                injectGuestWelcome();
+            }
+            const input = document.getElementById('user-chat-input');
+            if (input) {
+                input.value = '';
+                input.style.height = 'auto';
+                input.focus();
+            }
+            syncSendButtonState();
+            if (hasUserMessages) {
+                showToast(APP_STATE.authenticated ? 'Fresh chat ready — earlier messages stay saved in ⋯' : 'Fresh chat ready');
+            }
+        }
+
+        async function restoreFullHistory() {
+            if (!APP_STATE.authenticated) return;
+            APP_STATE.inNewChatView = false;
+            const loaded = await fetchAndHydrateHistory();
+            if (!loaded) {
+                showToast('No earlier messages saved yet');
+            }
+        }
+
+        function handleExpiredTickerClick() {
+            const ticker = document.getElementById('trial-ticker-bar');
+            if (!ticker || !ticker.classList.contains('expired')) return;
+            if (!APP_STATE.authenticated) {
+                openAuthModal();
+            } else {
+                openPaywallModal();
+            }
+        }
+
+        function handleDrawerAccountAction() {
+            toggleDrawer(false);
+            if (!APP_STATE.authenticated) {
+                openAuthModal();
+            } else {
+                resetUserSession();
+            }
+        }
+
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.feedback-anchor-wrap')) {
                 closeAllFeedbackPopovers();
+            }
+            if (!e.target.closest('.header-more-wrap')) {
+                closeHeaderMoreMenu();
             }
         });
 
@@ -2523,6 +2699,7 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeAllFeedbackPopovers();
+                closeHeaderMoreMenu();
                 toggleDrawer(false);
                 closePaywallModal();
                 closeReferralModal();
@@ -2767,9 +2944,14 @@
 
         function openAuthModal() {
             APP_STATE.authenticated = false;
+            const canDismiss = !APP_STATE.guestPreviewUsed;
             const tryBtn = document.getElementById('ob-try-preview-btn');
             if (tryBtn) {
-                tryBtn.style.display = APP_STATE.guestPreviewUsed ? 'none' : 'block';
+                tryBtn.style.display = canDismiss ? 'block' : 'none';
+            }
+            const closeBtn = document.getElementById('ob-close-icon');
+            if (closeBtn) {
+                closeBtn.style.display = canDismiss ? 'flex' : 'none';
             }
             document.getElementById('onboarding-modal-overlay').classList.add('active');
         }
@@ -3000,13 +3182,25 @@
             const sbName = document.getElementById('sidebar-user-name');
             const sbAuth = document.getElementById('sidebar-user-auth');
             const sbAvatar = document.getElementById('sidebar-user-avatar');
+            const drawerAuthBtn = document.getElementById('drawer-account-action-btn');
 
             if (sbName) sbName.textContent = APP_STATE.userName || 'Guest User';
             if (sbAuth) {
-                if (APP_STATE.authProvider === 'google' || APP_STATE.userEmail) {
+                if (APP_STATE.authenticated) {
                     sbAuth.textContent = APP_STATE.userEmail || APP_STATE.displayPhone || 'Verified';
                 } else {
-                    sbAuth.textContent = 'Free Trial';
+                    sbAuth.textContent = 'Tap to sign in';
+                }
+            }
+            if (drawerAuthBtn) {
+                if (APP_STATE.authenticated) {
+                    drawerAuthBtn.title = 'Switch Account / Sign Out';
+                    drawerAuthBtn.setAttribute('aria-label', 'Sign Out');
+                    drawerAuthBtn.innerHTML = SIGN_OUT_ICON_SVG;
+                } else {
+                    drawerAuthBtn.title = 'Sign In';
+                    drawerAuthBtn.setAttribute('aria-label', 'Sign In');
+                    drawerAuthBtn.innerHTML = SIGN_IN_ICON_SVG;
                 }
             }
             if (sbAvatar) {
@@ -3101,7 +3295,7 @@
             }
             if (recBar) recBar.classList.remove('active');
             if (textarea) textarea.style.display = '';
-            if (sendBtn && !APP_STATE.isSending) sendBtn.disabled = false;
+            syncSendButtonState();
             if (_voiceAudioStream) {
                 try { _voiceAudioStream.getTracks().forEach(t => t.stop()); } catch (e) { }
                 _voiceAudioStream = null;
@@ -3222,6 +3416,7 @@
                             input.style.height = 'auto';
                             input.style.height = Math.min(input.scrollHeight, 140) + 'px';
                             input.focus();
+                            syncSendButtonState();
                         }
                         showToast('🎙️ Voice transcribed — review or tap Send ✓');
                     } else {
@@ -3734,19 +3929,15 @@
         }
 
         function _buildPaywallActionHtml(content) {
-            if (!content || !(content.includes('free questions are up') || content.includes('reply with your Transaction ID') || content.includes('Unlock **Full Access'))) {
+            if (!content || !(content.includes('free limit') || content.includes('Get yours at') || content.includes('free questions are up') || content.includes('reply with your Transaction ID'))) {
                 return '';
             }
             return `
-            <div class="guest-inline-cta" style="margin-top: 14px;">
-                <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;">
-                    <span style="font-size: 14px; font-weight: 600; color: var(--text-primary);">Continue unlimited mentorship</span>
-                    <span style="font-size: 15px; font-weight: 700; color: var(--text-primary);">__STARTER_PRICE__ Rs <span style="font-size: 11px; font-weight: 500; color: var(--text-muted);">· __STARTER_DAYS__ days</span></span>
-                </div>
+            <div class="guest-inline-cta" style="margin-top: 12px;">
                 <button type="button" class="guest-inline-cta-btn" onclick="openPaywallModal()">
                     Upgrade — __STARTER_PRICE__ Rs
                 </button>
-                <div style="font-size: 11px; color: var(--text-muted); text-align: center;">__STARTER_DAYS__ days unlimited access · Monthly plan also available</div>
+                <div style="font-size: 11.5px; color: var(--text-muted); text-align: center;">__STARTER_DAYS__ days unlimited access · Monthly plan available</div>
             </div>`;
         }
 
@@ -3774,15 +3965,54 @@
             </div>`;
         }
 
-        // ── Send & Word-by-Word Streaming Flow (Authenticated + 1-Msg Guest Preview) ──
+        // ── Send, Real Stop-Generation Abort & Word-by-Word Streaming Flow ──
+        function syncSendButtonState() {
+            const sendBtn = document.getElementById('send-msg-btn');
+            const textarea = document.getElementById('user-chat-input');
+            if (!sendBtn) return;
+            if (APP_STATE.isSending) {
+                sendBtn.disabled = false;
+                sendBtn.classList.remove('idle');
+                sendBtn.setAttribute('aria-label', 'Stop generating');
+                sendBtn.title = 'Stop generating';
+                sendBtn.innerHTML = STOP_SQUARE_SVG;
+                return;
+            }
+            const hasText = !!(textarea && textarea.value.trim());
+            sendBtn.disabled = !!APP_STATE.isRecording;
+            sendBtn.classList.toggle('idle', !hasText);
+            sendBtn.setAttribute('aria-label', 'Send message');
+            sendBtn.title = 'Send message';
+            sendBtn.innerHTML = SEND_ARROW_SVG;
+        }
+
+        function stopActiveGeneration() {
+            if (!APP_STATE.isSending) return;
+            _abortedByUser = true;
+            if (_activeStreamAbortController) {
+                try { _activeStreamAbortController.abort(); } catch (e) { }
+                _activeStreamAbortController = null;
+            }
+        }
+
+        function handleSendOrStopAction() {
+            if (APP_STATE.isSending) {
+                stopActiveGeneration();
+                return;
+            }
+            handleSendAction();
+        }
+
         async function handleSendAction() {
             if (APP_STATE.isSending || APP_STATE.isRecording) return;
             const textarea = document.getElementById('user-chat-input');
-            const sendBtn = document.getElementById('send-msg-btn');
             const micBtn = document.getElementById('mic-record-btn');
             const text = textarea.value.trim();
 
-            if (!text) return;
+            if (!text) {
+                if (textarea) textarea.focus();
+                return;
+            }
             const isGuestPreview = !APP_STATE.authenticated;
             if (isGuestPreview && APP_STATE.guestPreviewUsed) {
                 openAuthModal();
@@ -3790,12 +4020,15 @@
             }
 
             APP_STATE.isSending = true;
-            if (sendBtn) sendBtn.disabled = true;
+            APP_STATE.inNewChatView = false;
+            _abortedByUser = false;
+            _activeStreamAbortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
             if (micBtn) micBtn.disabled = true;
 
             appendMessageBubble('user', text);
             textarea.value = '';
             textarea.style.height = 'auto';
+            syncSendButtonState();
 
             setTypingState(true);
             let streamBubble = null;
@@ -3803,12 +4036,16 @@
             const endpoint = isGuestPreview ? '/api/chat/guest-preview/stream' : '/api/chat/stream';
 
             try {
-                const response = await fetch(endpoint, {
+                const fetchOpts = {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'same-origin',
                     body: JSON.stringify({ message: text })
-                });
+                };
+                if (_activeStreamAbortController) {
+                    fetchOpts.signal = _activeStreamAbortController.signal;
+                }
+                const response = await fetch(endpoint, fetchOpts);
 
                 const contentType = (response.headers.get('content-type') || '').toLowerCase();
                 if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
@@ -3888,15 +4125,15 @@
                                     streamBubble.actionsEl.innerHTML = _buildAiActionsBarHtml(finalReply);
                                 }
                             } else {
+                                APP_STATE.historyLoaded = true;
                                 const paywallHtml = _buildPaywallActionHtml(finalReply);
                                 streamBubble.extraEl.innerHTML = paywallHtml || (evt.trial_exhausted ? _buildTrialExhaustedCardHtml() : '');
                                 if (streamBubble.actionsEl && !paywallHtml) {
                                     streamBubble.actionsEl.innerHTML = _buildAiActionsBarHtml(finalReply);
                                 }
-                                if (evt.paywalled || finalReply.includes('free questions are up')) {
+                                if (evt.paywalled || finalReply.includes('free limit') || finalReply.includes('free questions are up')) {
                                     APP_STATE.trialQuestionsUsed = APP_STATE.maxFreeTrial;
                                     updateTrialIndicator();
-                                    setTimeout(() => openPaywallModal(), 1200);
                                 }
                             }
                             messagesBox.scrollTop = messagesBox.scrollHeight;
@@ -3925,6 +4162,18 @@
                 }
 
             } catch (err) {
+                if (_abortedByUser || (err && err.name === 'AbortError')) {
+                    setTypingState(false);
+                    if (streamBubble && streamedRaw) {
+                        streamBubble.contentEl.innerHTML = formatMarkdown(streamedRaw);
+                        if (streamBubble.actionsEl) {
+                            streamBubble.actionsEl.innerHTML = _buildAiActionsBarHtml(streamedRaw);
+                        }
+                    }
+                    showToast('Stopped');
+                    return;
+                }
+
                 // Mobile lock-screen / app-switch recovery (handles Nginx 499 when server still saved the reply)
                 let recovered = false;
                 if (!isGuestPreview) {
@@ -3971,7 +4220,9 @@
                 }
             } finally {
                 APP_STATE.isSending = false;
-                if (sendBtn) sendBtn.disabled = false;
+                _activeStreamAbortController = null;
+                _abortedByUser = false;
+                syncSendButtonState();
                 if (micBtn && !APP_STATE.isTranscribing) micBtn.disabled = false;
             }
         }
@@ -4025,23 +4276,15 @@
 
         function setTypingState(isTyping) {
             const typingBox = document.getElementById('chat-typing-box');
-            const sendBtn = document.getElementById('send-msg-btn');
             const messagesBox = document.getElementById('chat-messages-flow');
 
             if (isTyping) {
                 typingBox.classList.add('visible');
-                if (sendBtn) {
-                    sendBtn.disabled = true;
-                    sendBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>';
-                }
                 messagesBox.scrollTop = messagesBox.scrollHeight;
             } else {
                 typingBox.classList.remove('visible');
-                if (sendBtn) {
-                    sendBtn.disabled = false;
-                    sendBtn.innerHTML = '<svg id="send-btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>';
-                }
             }
+            syncSendButtonState();
         }
 
         function updateTrialIndicator() {
@@ -4062,9 +4305,9 @@
 
             if (pct >= 100) {
                 ticker.classList.add('expired');
-                countLabel.innerHTML = `Free trial ended · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openPaywallModal()">Upgrade for __STARTER_PRICE__ Rs</span> <span style="font-size: 11px;">(__STARTER_DAYS__ days)</span>`;
+                countLabel.innerHTML = `Free limit reached · <span style="text-decoration: underline; cursor: pointer; color: var(--accent-blue); font-weight: 600;" onclick="openPaywallModal()">Get yours at __STARTER_PRICE__ Rs</span> <span style="font-size: 11px;">(__STARTER_DAYS__ days)</span>`;
                 const chatInput = document.getElementById('user-chat-input');
-                if (chatInput) chatInput.placeholder = "Tap Upgrade (__STARTER_PRICE__ Rs) to continue chatting...";
+                if (chatInput) chatInput.placeholder = "Ask Hassan AI";
             } else {
                 ticker.classList.remove('expired');
                 const left = Math.max(0, max - used);
@@ -4159,11 +4402,12 @@
 
         function openPaywallModal() {
             if (!APP_STATE.authenticated) {
+                showToast('Sign in with Google first to unlock your pass');
                 openAuthModal();
                 return;
             }
             showModalError('paywall-error-box', '');
-            const defaultTab = (APP_STATE.isSubscribed && APP_STATE.currentTier === 'starter') ? 'pro' : 'starter';
+            const defaultTab = APP_STATE.isSubscribed ? 'pro' : 'starter';
             selectPaywallPlan(defaultTab);
             const descEl = document.getElementById('paywall-modal-desc');
             if (descEl && APP_STATE.memorySummary) {
@@ -4332,9 +4576,15 @@
 
             function onCopyDone() {
                 if (el) {
-                    const orig = el.textContent;
-                    el.textContent = 'Copied!';
-                    setTimeout(() => { el.textContent = orig; }, 1800);
+                    if (el.querySelector && el.querySelector('svg')) {
+                        const origHtml = el.innerHTML;
+                        el.innerHTML = CHECKMARK_SVG;
+                        setTimeout(() => { el.innerHTML = origHtml; }, 1600);
+                    } else {
+                        const orig = el.textContent;
+                        el.textContent = 'Copied!';
+                        setTimeout(() => { el.textContent = orig; }, 1800);
+                    }
                 }
                 showToast(String(text || '').length > 48 ? 'Copied to clipboard ✓' : `Copied ${text} ✓`);
             }
@@ -4390,6 +4640,7 @@
             textarea.addEventListener('input', () => {
                 textarea.style.height = 'auto';
                 textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
+                syncSendButtonState();
             });
 
             textarea.addEventListener('keydown', (e) => {
@@ -4398,6 +4649,7 @@
                     handleSendAction();
                 }
             });
+            syncSendButtonState();
         }
 
         function formatMarkdown(text) {

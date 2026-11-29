@@ -601,19 +601,7 @@ def _is_google_oauth_enabled() -> bool:
     return bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
 
 
-PAYWALL_TEXT = f"""Your free questions are up! 🎯
-
-Choose your pass to continue unlimited mentorship:
-• ⚡ **{STARTER_DAYS}-Day Starter Pass — PKR {STARTER_PRICE_PKR:,}** (7 days unlimited chats & voice notes)
-• 👑 **Full Access — PKR {MONTHLY_PRICE_PKR:,}/month** (30 days unlimited mentorship & accountability)
-
-━━━━━━━━━━━━━━━━
-Send PKR {STARTER_PRICE_PKR:,} ({STARTER_DAYS}-Day Starter) or PKR {MONTHLY_PRICE_PKR:,} (30-Day Full Access) to:
-• EasyPaisa: {EASYPAISA}
-• Allied Bank: {ALLIED_BANK}
-• Raast: {RAAST_ID}
-
-After paying, send your screenshot on WhatsApp or reply with your Transaction ID:"""
+PAYWALL_TEXT = f"You've reached your free limit. Get yours at {STARTER_PRICE_PKR:,} Rs today."
 
 
 def build_welcome_message(tier: str, referral_code: str) -> str:
@@ -2322,7 +2310,7 @@ async def process_chat(request: Request):
             trial_exhausted = True
             notify_paywall_hit(u_info, user_text)
             if is_bridge:
-                ai_reply += f"\n\n_(You have used your last free question. Subscribe for PKR {MONTHLY_PRICE_PKR:,}/month for unlimited access, or invite a friend for +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages.)_"
+                ai_reply += f"\n\n_(You have used your last free question. Get yours at {STARTER_PRICE_PKR:,} Rs today, or invite a friend for +{SIGNUP_REFERRAL_BONUS_QUESTIONS} bonus free messages.)_"
 
     elif status == "subscribed" and u_info.get("total_queries", 0) > 0 and u_info.get("total_queries", 0) % 10 == 0:
         stats = get_referral_stats(sender_id)
