@@ -1724,6 +1724,24 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn('class="drawer-brand-title"', r_ui.text)
         self.assertLess(r_ui.text.index('id="sidebar-user-card"'), r_ui.text.index('id="sidebar-new-chat-btn"'))
         self.assertIn('+3 free</span>', r_ui.text)
+        # Pinned drawer layout: sidebar itself never scrolls, only the chats list does; sign-out sits in top bar beside X
+        import re as _re_sb
+        _sb_css = _re_sb.search(r"\.sidebar \{([\s\S]*?)\n        \}", r_ui.text)
+        self.assertIsNotNone(_sb_css)
+        self.assertIn("overflow: hidden;", _sb_css.group(1))
+        self.assertNotIn("overflow-y: auto;", _sb_css.group(1))
+        _chats_css = _re_sb.search(r"\.drawer-chats-section \{([\s\S]*?)\n        \}", r_ui.text)
+        self.assertIsNotNone(_chats_css)
+        self.assertIn("overflow-y: auto;", _chats_css.group(1))
+        self.assertIn("flex: 1 1 0;", _chats_css.group(1))
+        _top_bar_html = r_ui.text.split('class="drawer-top-bar"', 1)[1].split('<div class="drawer-nav-list">', 1)[0]
+        self.assertIn('id="drawer-account-action-btn"', _top_bar_html)
+        self.assertIn('aria-label="Close Menu"', _top_bar_html)
+        self.assertLess(_top_bar_html.index('id="drawer-account-action-btn"'), _top_bar_html.index('aria-label="Close Menu"'))
+        _bottom_html = r_ui.text.split('class="drawer-bottom-area"', 1)[1].split("</aside>", 1)[0]
+        self.assertNotIn("drawer-account-action-btn", _bottom_html)
+        self.assertIn("Hassan Ali Farrukh", _bottom_html)
+        self.assertNotIn("drawer-signout-btn", r_ui.text)
         self.assertNotIn('__SIGNUP_BONUS_QUESTIONS__', r_ui.text)
         self.assertNotIn('__REFERRAL_BONUS_QUESTIONS__', r_ui.text)
         # CSS brace-balance & JS syntax guard: prevents unclosed CSS blocks or JS SyntaxErrors from shipping

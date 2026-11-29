@@ -167,10 +167,7 @@
             gap: 14px;
             padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px)) 18px;
             z-index: 90;
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
+            overflow: hidden;
             transform: translateX(-100%);
             transition: transform 260ms var(--ease-drawer), box-shadow 260ms var(--ease-drawer);
             box-shadow: none;
@@ -187,6 +184,7 @@
         }
 
         .drawer-top-bar {
+            flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -245,6 +243,7 @@
         }
 
         .drawer-nav-list {
+            flex-shrink: 0;
             display: flex;
             flex-direction: column;
             gap: 2px;
@@ -291,13 +290,34 @@
             white-space: nowrap;
         }
 
-        /* ChatGPT-Style Sidebar Conversations List (Pinned + Recent) */
+        /* ChatGPT-Style Sidebar Conversations List (Pinned + Recent) — the ONLY scrollable region in the drawer */
         .drawer-chats-section {
+            flex: 1 1 0;
+            min-height: 96px;
             display: flex;
             flex-direction: column;
             gap: 4px;
             padding-top: 6px;
             border-top: 1px solid var(--border);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 0, 0, 0.14) transparent;
+        }
+
+        .drawer-chats-section>* {
+            flex-shrink: 0;
+        }
+
+        .drawer-chats-section::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .drawer-chats-section::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.14);
+            border-radius: 4px;
         }
 
         .drawer-section-label {
@@ -403,6 +423,11 @@
             display: flex;
             flex-direction: column;
             gap: 2px;
+        }
+
+        .drawer-chat-menu.up {
+            top: auto;
+            bottom: calc(100% + 2px);
         }
 
         .drawer-chat-menu-item {
@@ -535,6 +560,7 @@
 
         /* Membership Pass Card in Drawer */
         .membership-card {
+            flex-shrink: 0;
             background: #f7f7f8;
             border: 1px solid rgba(0, 0, 0, 0.06);
             border-radius: 18px;
@@ -687,8 +713,9 @@
             font-weight: 600;
         }
 
-        /* Bottom About & Account Footer in Drawer */
+        /* Bottom About Footer in Drawer — pinned in place (never scrolls) */
         .drawer-bottom-area {
+            flex-shrink: 0;
             margin-top: auto;
             padding-top: 14px;
             border-top: 1px solid var(--border-subtle);
@@ -755,29 +782,6 @@
             border-radius: 50%;
             background: #10a37f;
             flex-shrink: 0;
-        }
-
-        .drawer-signout-btn {
-            width: 100%;
-            display: none;
-            align-items: center;
-            gap: 10px;
-            padding: 9px 10px;
-            border: none;
-            background: transparent;
-            border-radius: 11px;
-            color: var(--text-secondary);
-            font-family: inherit;
-            font-size: 13.5px;
-            font-weight: 500;
-            text-align: left;
-            cursor: pointer;
-            transition: background-color 140ms ease, color 140ms ease, transform 140ms var(--ease-out);
-        }
-
-        .drawer-signout-btn:active {
-            background: var(--bg-subtle);
-            transform: scale(0.985);
         }
 
         .user-avatar-img {
@@ -2155,7 +2159,7 @@
             .drawer-chat-menu-item:hover,
             .drawer-chat-more-btn:hover,
             .drawer-account-trigger:hover,
-            .drawer-signout-btn:hover,
+            .drawer-close-btn:hover,
             .feedback-popover-item:hover,
             .hamburger-btn:hover,
             .btn-icon:hover,
@@ -2239,6 +2243,37 @@
                 max-width: 380px;
             }
         }
+        /* Short phones: compact the pinned drawer sections so only the chats list ever needs to scroll */
+        @media (max-height: 740px) {
+            .sidebar {
+                gap: 10px;
+            }
+
+            .drawer-about-bio,
+            .membership-sub {
+                display: none;
+            }
+
+            .drawer-nav-item {
+                padding-block: 8px;
+            }
+        }
+
+        /* Extremely short screens (small landscape): allow the whole drawer to scroll rather than clip content */
+        @media (max-height: 560px) {
+            .sidebar {
+                overflow-y: auto;
+            }
+
+            .drawer-chats-section {
+                flex: 0 0 auto;
+                max-height: 200px;
+            }
+
+            .drawer-bottom-area {
+                margin-top: 0;
+            }
+        }
     </style>
 </head>
 
@@ -2274,6 +2309,15 @@
                             <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
                     </span>
+                </button>
+                <button type="button" id="drawer-account-action-btn" class="drawer-close-btn" title="Sign out"
+                    aria-label="Sign out" onclick="handleDrawerAccountAction()" style="display:none;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
                 </button>
                 <button type="button" class="drawer-close-btn" onclick="toggleDrawer(false)" aria-label="Close Menu">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2400,16 +2444,6 @@
                         <span>Available 24/7 · Urdu &amp; English</span>
                     </div>
                 </div>
-                <button type="button" id="drawer-account-action-btn" class="drawer-signout-btn" title="Sign out"
-                    aria-label="Sign out" onclick="handleDrawerAccountAction()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                        <polyline points="16 17 21 12 16 7" />
-                        <line x1="21" y1="12" x2="9" y2="12" />
-                    </svg>
-                    <span>Sign out</span>
-                </button>
             </div>
         </aside>
 
@@ -3149,6 +3183,16 @@
             };
 
             container.innerHTML = renderGroup('Pinned', pinned) + renderGroup(pinned.length ? 'Recent' : 'Chats', recent);
+
+            // Flip an open chat menu upward when it would be clipped by the bottom of the scrolling chats list
+            const openMenu = container.querySelector('.drawer-chat-menu');
+            if (openMenu) {
+                const menuRect = openMenu.getBoundingClientRect();
+                const boxRect = container.getBoundingClientRect();
+                if (menuRect.bottom > boxRect.bottom) {
+                    openMenu.classList.add('up');
+                }
+            }
         }
 
         function toggleChatItemMenu(convId) {
@@ -3980,7 +4024,7 @@
                     drawerAuthBtn.style.display = 'flex';
                     drawerAuthBtn.title = 'Sign out';
                     drawerAuthBtn.setAttribute('aria-label', 'Sign out');
-                    drawerAuthBtn.innerHTML = `${SIGN_OUT_ICON_SVG}<span>Sign out</span>`;
+                    drawerAuthBtn.innerHTML = SIGN_OUT_ICON_SVG;
                 } else {
                     drawerAuthBtn.style.display = 'none';
                 }
