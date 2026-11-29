@@ -771,10 +771,15 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertIn("STRICT PRONOUN RULE", msgs_ur[0]["content"])
         self.assertIn("NEVER use rough `tu`", msgs_ur[0]["content"])
 
-        # 4. Markdown sanitizer strips accidental **bold** and ### headers
+        # 4. Markdown sanitizer converts raw ### headers to clean bold, preserves **bold** & bullets, collapses extra newlines
         self.assertEqual(
-            server._sanitize_ai_reply("### Plan\n**Step one**: stay consistent.\n\n\nKeep going."),
-            "Plan\nStep one: stay consistent.\n\nKeep going.",
+            server._sanitize_ai_reply("### Plan\n**Step one**: stay consistent.\n• Next move\n\n\nKeep going."),
+            "**Plan**\n**Step one**: stay consistent.\n- Next move\n\nKeep going.",
+        )
+        # WhatsApp formatter converts **bold** -> *bold* and '- ' bullets -> '• '
+        self.assertEqual(
+            server._format_for_whatsapp("Start here:\n- **Step one:** Move daily."),
+            "Start here:\n• *Step one:* Move daily.",
         )
 
     def test_persistent_chat_history_hydration_and_api_endpoint(self):
@@ -956,9 +961,9 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         done_events = [e for e in events if e.get("type") == "done"]
         self.assertEqual(len(token_events), 3)
         self.assertEqual(len(done_events), 1)
-        # Final sanitized reply strips **bold** and saves turn to DB
-        self.assertIn("Stay consistent every day.", done_events[0]["reply"])
-        self.assertNotIn("**consistent**", done_events[0]["reply"])
+        # Final sanitized reply preserves intentional **bold** and saves turn to DB
+        self.assertIn("Stay **consistent** every day.", done_events[0]["reply"])
+        self.assertNotIn("<think>", done_events[0]["reply"])
         self.assertEqual(database.get_user_by_identifier(uid)["trial_questions_used"], 1)
 
     def test_voice_transcription_endpoint_groq_whisper(self):
@@ -1499,10 +1504,10 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         ]:
             self.assertEqual(_detect_query_language(mobile_ur), "roman_urdu", f"Missed Roman Urdu: {mobile_ur!r}")
 
-        # 2. Deterministic sanitizer rewrites tu/tera, Hindi words, <think> tags, and bullet/numbered lists
+        # 2. Deterministic sanitizer rewrites tu/tera, Hindi words, and <think> tags while preserving clean lists & bold
         dirty_ur = (
             "<think>drafting reply</think>\n"
-            "Bhai, teri padhai aur tera waqt bada qeemti hai:\n"
+            "Bhai, **teri padhai** aur tera waqt bada qeemti hai:\n"
             "- Pehle yeh samajh le ke dikkat aayegi\n"
             "1. Turant dhyan de aur tu gym chhod mat\n"
             "Ab bata kya plan hai?"
@@ -1513,11 +1518,13 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn("dikkat", cleaned_ur.lower())
         self.assertNotIn("turant", cleaned_ur.lower())
         self.assertNotIn("dhyan", cleaned_ur.lower())
-        self.assertIn("tumhari parhai", cleaned_ur.lower())
+        self.assertIn("**tumhari parhai**", cleaned_ur.lower())
         self.assertIn("tumhara waqt", cleaned_ur.lower())
-        self.assertIn("samajh lo", cleaned_ur.lower())
+        self.assertIn("- pehle yeh samajh lo", cleaned_ur.lower())
+        self.assertIn("1. foran", cleaned_ur.lower())
         self.assertIn("ab batao", cleaned_ur.lower())
-        self.assertFalse(cleaned_ur.startswith("- "))
+        # Optional strip_lists=True still removes list markers when explicitly requested
+        self.assertNotIn("- ", server._sanitize_ai_reply("- Item one\n1. Item two", strip_lists=True))
 
         # 3. Final free-trial turn injects high-value climax mode; prompt teaches voice notes
         climax_msgs = build_hassan_chat_messages("My 5th question", tier="trial", trial_remaining=1)

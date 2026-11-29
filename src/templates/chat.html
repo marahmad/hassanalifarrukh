@@ -1105,14 +1105,52 @@
             border: none;
             padding: 2px 0;
             color: var(--text-primary);
+            overflow-wrap: break-word;
+            text-align: start;
         }
 
         .msg-row.ai .msg-bubble p {
-            margin-bottom: 12px;
+            margin-bottom: 13px;
+            text-wrap: pretty;
         }
 
-        .msg-row.ai .msg-bubble p:last-child {
+        .msg-row.ai .msg-bubble p:last-child,
+        .msg-row.ai .msg-bubble ul:last-child,
+        .msg-row.ai .msg-bubble ol:last-child {
             margin-bottom: 0;
+        }
+
+        .msg-row.ai .msg-bubble strong {
+            font-weight: 650;
+            color: var(--text-primary);
+        }
+
+        .msg-row.ai .msg-bubble ul,
+        .msg-row.ai .msg-bubble ol {
+            margin: 4px 0 14px;
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg-row.ai .msg-bubble ul {
+            list-style-type: disc;
+        }
+
+        .msg-row.ai .msg-bubble ol {
+            list-style-type: decimal;
+        }
+
+        .msg-row.ai .msg-bubble li {
+            line-height: 1.56;
+            padding-left: 2px;
+            text-wrap: pretty;
+        }
+
+        .msg-row.ai .msg-bubble li::marker {
+            color: var(--text-primary);
+            font-weight: 600;
         }
 
         /* User Message: Soft #f4f4f4 rounded pill on right (Screenshot 3) */
@@ -2269,7 +2307,9 @@
                     onclick="toggleDrawer(false); openMemoryDialog();">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
                         stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v2.5A1.5 1.5 0 0 0 10 19h4a1.5 1.5 0 0 0 1.5-1.5V15c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7z"></path>
+                        <path
+                            d="M12 2a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6v2.5A1.5 1.5 0 0 0 10 19h4a1.5 1.5 0 0 0 1.5-1.5V15c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7z">
+                        </path>
                         <line x1="9.5" y1="22" x2="14.5" y2="22"></line>
                     </svg>
                     <span>Saved Memory</span>
@@ -2297,7 +2337,8 @@
             </div>
 
             <!-- ChatGPT-Style Multi-Conversation History List (Pinned + Recent) -->
-            <div class="drawer-chats-section" id="drawer-chats-section" style="display:none;" aria-label="Your conversations">
+            <div class="drawer-chats-section" id="drawer-chats-section" style="display:none;"
+                aria-label="Your conversations">
             </div>
 
             <!-- Subscription Card (Defaults to 300 Rs / 7 days; Monthly switchable in modal) -->
@@ -2355,7 +2396,8 @@
                         <span class="drawer-about-role">· Digital Mentor</span>
                     </div>
                     <p class="drawer-about-bio">
-                        Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan's real talks and reels.
+                        Straight-talk guidance on discipline, career, mindset, and everyday life — grounded in Hassan's
+                        real talks and reels.
                     </p>
                     <div class="drawer-about-meta">
                         <div class="live-dot"></div>
@@ -2763,11 +2805,13 @@
     <dialog id="memory-dialog" class="native-modal" closedby="any" aria-labelledby="memory-dialog-title">
         <div class="native-dialog-card">
             <form method="dialog" style="position:absolute; top:14px; right:14px;">
-                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Saved Memory">✕</button>
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;"
+                    aria-label="Close Saved Memory">✕</button>
             </form>
             <h1 id="memory-dialog-title" class="native-dialog-title">Saved Memory</h1>
             <p class="native-dialog-desc">
-                Hassan AI automatically saves key facts about your goals, work, and life so you don't have to repeat yourself across chats. You can edit or clear it anytime.
+                Hassan AI automatically saves key facts about your goals, work, and life so you don't have to repeat
+                yourself across chats. You can edit or clear it anytime.
             </p>
             <textarea id="memory-dialog-textarea" class="memory-textarea" maxlength="950"
                 placeholder="No personal facts saved yet. As you chat, Hassan AI will remember key details here — or you can type them yourself."
@@ -2777,8 +2821,10 @@
                 <span id="memory-char-count">0 / 950</span>
             </div>
             <div class="native-dialog-actions">
-                <button type="button" id="memory-clear-btn" class="form-btn danger-btn" onclick="clearUserMemory()">Clear All</button>
-                <button type="button" id="memory-save-btn" class="form-btn" autofocus onclick="saveUserMemory()">Save</button>
+                <button type="button" id="memory-clear-btn" class="form-btn danger-btn"
+                    onclick="clearUserMemory()">Clear All</button>
+                <button type="button" id="memory-save-btn" class="form-btn" autofocus
+                    onclick="saveUserMemory()">Save</button>
             </div>
         </div>
     </dialog>
@@ -2787,15 +2833,19 @@
     <dialog id="rename-chat-dialog" class="native-modal" closedby="any" aria-labelledby="rename-chat-title">
         <div class="native-dialog-card" style="width: min(360px, calc(100vw - 32px));">
             <form method="dialog" style="position:absolute; top:14px; right:14px;">
-                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;" aria-label="Close Rename Chat">✕</button>
+                <button type="submit" value="cancel" class="modal-close-icon" style="position:static;"
+                    aria-label="Close Rename Chat">✕</button>
             </form>
             <h1 id="rename-chat-title" class="native-dialog-title">Rename chat</h1>
-            <input type="text" id="rename-chat-input" class="form-input" maxlength="80" placeholder="Conversation title" autofocus>
+            <input type="text" id="rename-chat-input" class="form-input" maxlength="80" placeholder="Conversation title"
+                autofocus>
             <div class="native-dialog-actions">
                 <form method="dialog" style="flex:1; display:flex;">
-                    <button type="submit" value="cancel" class="form-btn secondary-btn" style="width:100%;">Cancel</button>
+                    <button type="submit" value="cancel" class="form-btn secondary-btn"
+                        style="width:100%;">Cancel</button>
                 </form>
-                <button type="button" id="rename-chat-save-btn" class="form-btn" onclick="saveRenameConversation()">Save</button>
+                <button type="button" id="rename-chat-save-btn" class="form-btn"
+                    onclick="saveRenameConversation()">Save</button>
             </div>
         </div>
     </dialog>
@@ -4236,6 +4286,7 @@
                 .replace(/\*\*(.*?)\*\*/g, '$1')
                 .replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/g, '$1$2')
                 .replace(/`([^`]+)`/g, '$1')
+                .replace(/^\s*[-*]\s+/gm, '• ')
                 .replace(/\r/g, '')
                 .trim();
         }
@@ -5023,7 +5074,9 @@
                 APP_STATE.lastRenderedDateKey = dateKey;
             }
 
-            const formattedContent = formatMarkdown(content);
+            const formattedContent = role === 'user'
+                ? escapeHtml(content).replace(/\r\n?/g, '\n').replace(/\n/g, '<br>')
+                : formatMarkdown(content);
             const paywallButtonHtml = role === 'ai' ? _buildPaywallActionHtml(content) : '';
             const aiActionsHtml = (role === 'ai' && !paywallButtonHtml) ? _buildAiActionsBarHtml(content, msgId) : '';
 
@@ -5437,17 +5490,78 @@
             syncSendButtonState();
         }
 
+        function _formatInlineMarkdown(escapedLine) {
+            return escapedLine
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/g, '$1<em style="color:var(--text-secondary);">$2</em>')
+                .replace(/`([^`]+)`/g, '<code style="background:var(--bg-subtle);padding:1px 5px;border-radius:5px;font-size:0.92em;">$1</code>');
+        }
+
         function formatMarkdown(text) {
             if (!text) return '';
-            let out = escapeHtml(text);
-            out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            out = out.replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/g, '$1<em style="color:var(--text-secondary);">$2</em>');
-            out = out.replace(/`([^`]+)`/g, '<code style="background:var(--bg-subtle);padding:1px 5px;border-radius:5px;font-size:0.92em;">$1</code>');
-            const paras = out.split(/\n{2,}/);
-            if (paras.length > 1) {
-                return paras.map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+            const normalized = String(text).replace(/\r\n?/g, '\n');
+            const lines = normalized.split('\n');
+            const blocks = [];
+            let paraLines = [];
+            let listType = null;
+            let listItems = [];
+
+            const flushPara = () => {
+                if (!paraLines.length) return;
+                blocks.push(`<p>${paraLines.map(l => _formatInlineMarkdown(escapeHtml(l))).join('<br>')}</p>`);
+                paraLines = [];
+            };
+
+            const flushList = () => {
+                if (!listItems.length) return;
+                const tag = listType === 'ol' ? 'ol' : 'ul';
+                blocks.push(`<${tag}>${listItems.map(item => `<li>${_formatInlineMarkdown(escapeHtml(item))}</li>`).join('')}</${tag}>`);
+                listType = null;
+                listItems = [];
+            };
+
+            for (const rawLine of lines) {
+                const trimmed = rawLine.trim();
+                if (!trimmed) {
+                    flushPara();
+                    flushList();
+                    continue;
+                }
+
+                const headingMatch = trimmed.match(/^#{1,6}\s+(.+?)\s*#*$/);
+                if (headingMatch) {
+                    flushPara();
+                    flushList();
+                    const inner = headingMatch[1].replace(/^\*\*(.+)\*\*$/, '$1');
+                    blocks.push(`<p><strong>${_formatInlineMarkdown(escapeHtml(inner))}</strong></p>`);
+                    continue;
+                }
+
+                const ulMatch = rawLine.match(/^\s*(?:[-*•])\s+(.+)$/);
+                if (ulMatch) {
+                    flushPara();
+                    if (listType && listType !== 'ul') flushList();
+                    listType = 'ul';
+                    listItems.push(ulMatch[1].trim());
+                    continue;
+                }
+
+                const olMatch = rawLine.match(/^\s*\d+[.)]\s+(.+)$/);
+                if (olMatch) {
+                    flushPara();
+                    if (listType && listType !== 'ol') flushList();
+                    listType = 'ol';
+                    listItems.push(olMatch[1].trim());
+                    continue;
+                }
+
+                flushList();
+                paraLines.push(trimmed);
             }
-            return out.replace(/\n/g, '<br>');
+
+            flushPara();
+            flushList();
+            return blocks.join('');
         }
 
         function escapeHtml(string) {

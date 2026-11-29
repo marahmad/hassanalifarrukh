@@ -500,6 +500,9 @@ _ROMAN_URDU_FIXUPS = (
     (re.compile(r"\bsun\s+le\b", re.IGNORECASE), "sun lo"),
     (re.compile(r"\bbana\s+lega\b", re.IGNORECASE), "bana loge"),
     (re.compile(r"\bkar\s+lega\b", re.IGNORECASE), "kar loge"),
+    (re.compile(r"\bchahega\b", re.IGNORECASE), "chahoge"),
+    (re.compile(r"\bkarega\b", re.IGNORECASE), "karoge"),
+    (re.compile(r"\bse\s+dekh\b", re.IGNORECASE), "se dekho"),
     (re.compile(r"\bbhej\s+de\b", re.IGNORECASE), "bhej do"),
     (re.compile(r"\bpriority\s+de\b", re.IGNORECASE), "priority do"),
     (re.compile(r"\bkhayal\s+rakh\b", re.IGNORECASE), "khayal rakho"),
@@ -534,21 +537,41 @@ def _match_case_replace(match: re.Match, replacement: str) -> str:
     return replacement
 
 
-def _sanitize_ai_reply(text: str, strip_lists: bool = True) -> str:
+def _heading_to_bold(match: re.Match) -> str:
+    inner = match.group(1).strip()
+    if not inner:
+        return ""
+    if inner.startswith("**") and inner.endswith("**"):
+        return inner
+    return f"**{inner}**"
+
+
+def _format_for_whatsapp(text: str) -> str:
+    """Converts standard markdown bold (**x**) and dash bullets (- x) into native WhatsApp formatting."""
+    if not text:
+        return text
+    out = re.sub(r"\*\*(.+?)\*\*", r"*\1*", text)
+    out = re.sub(r"(?m)^\s*-\s+", "• ", out)
+    return out
+
+
+def _sanitize_ai_reply(text: str, strip_lists: bool = False) -> str:
     """
-    Strips accidental <think> blocks, markdown bolding, heading hashes, bullet/numbered lists,
-    and normalizes leaked rough 'tu/tera' pronouns & Hindi spellings in Roman Urdu replies.
+    Strips accidental <think> blocks and raw markdown `#` headers (converting headers cleanly to
+    standalone bold lines), preserves intentional **bold** and clean bullet/numbered lists for
+    scannable replies, and normalizes leaked rough 'tu/tera' pronouns & Hindi spellings in Roman Urdu.
     """
     if not text:
         return text
     cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE)
     cleaned = re.sub(r"<think>[\s\S]*$", "", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"^\s*(?:Hassan(?:\s+Ali\s+Farrukh)?(?:\s+AI)?|Assistant)\s*:\s*", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", cleaned)
-    cleaned = re.sub(r"(?m)^\s{0,3}#{1,6}\s+", "", cleaned)
+    cleaned = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(.+?)\s*#*$", _heading_to_bold, cleaned)
     if strip_lists:
         cleaned = re.sub(r"(?m)^\s*[-*•]\s+", "", cleaned)
         cleaned = re.sub(r"(?m)^\s*\d+[.)]\s+", "", cleaned)
+    else:
+        cleaned = re.sub(r"(?m)^\s*[•*]\s+", "- ", cleaned)
     if _detect_single_text_language(cleaned) == "roman_urdu":
         for pat, repl in _ROMAN_URDU_FIXUPS:
             cleaned = pat.sub(lambda m, r=repl: _match_case_replace(m, r), cleaned)
@@ -2644,8 +2667,10 @@ async def process_chat(request: Request):
         )
         ai_reply += reminder
 
+    rendered_reply = _format_for_whatsapp(ai_reply) if is_bridge else ai_reply
+
     return {
-        "reply": welcome_prefix + ai_reply,
+        "reply": welcome_prefix + rendered_reply,
         "trial_exhausted": trial_exhausted,
         "conversation_id": conv_id_used,
         "conversation": conv_obj,
