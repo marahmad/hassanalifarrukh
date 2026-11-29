@@ -658,9 +658,15 @@
         }
 
         .badge-pill.pro {
-            background: rgba(56, 189, 248, 0.1);
+            background: rgba(52, 211, 153, 0.12);
+            color: #34d399;
+            border-color: rgba(52, 211, 153, 0.28);
+        }
+
+        .badge-pill.starter {
+            background: rgba(56, 189, 248, 0.12);
             color: var(--accent-blue);
-            border-color: rgba(56, 189, 248, 0.25);
+            border-color: rgba(56, 189, 248, 0.28);
         }
 
         .btn-icon {
@@ -3251,7 +3257,7 @@
             APP_STATE.avatarUrl = user.avatar_url || '';
             APP_STATE.authProvider = user.auth_provider || 'google';
             APP_STATE.referralCode = user.referral_code || 'HASSAN-XXXX';
-            APP_STATE.currentTier = user.is_subscribed ? 'pro' : 'trial';
+            APP_STATE.currentTier = user.is_subscribed ? (user.tier === 'starter' ? 'starter' : 'pro') : 'trial';
             APP_STATE.trialQuestionsUsed = user.trial_questions_used || 0;
             APP_STATE.maxFreeTrial = user.max_free_trial || APP_STATE.maxFreeTrial;
             APP_STATE.isSubscribed = !!user.is_subscribed;
@@ -3426,9 +3432,13 @@
             const displayName = (name || '').trim() || 'friend';
             const expiryLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
             const trialNote = APP_STATE.isSubscribed
-                ? (expiryLabel
-                    ? `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats until ${escapeHtml(expiryLabel)}.</p>`
-                    : `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats unlocked.</p>`)
+                ? (APP_STATE.currentTier === 'starter'
+                    ? (expiryLabel
+                        ? `<p style="font-size: 12px; color: #38bdf8; margin-top: 6px; font-weight: 600;">⚡ __STARTER_DAYS__-Day Starter Pass Active — Unlimited chats until ${escapeHtml(expiryLabel)} (upgrade to 30-Day Full Access anytime).</p>`
+                        : `<p style="font-size: 12px; color: #38bdf8; margin-top: 6px; font-weight: 600;">⚡ __STARTER_DAYS__-Day Starter Pass Active — Unlimited chats unlocked.</p>`)
+                    : (expiryLabel
+                        ? `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats until ${escapeHtml(expiryLabel)}.</p>`
+                        : `<p style="font-size: 12px; color: #4ade80; margin-top: 6px; font-weight: 600;">👑 Full Access Active — Unlimited chats unlocked.</p>`))
                 : `<p style="font-size: 12px; color: var(--text-muted); margin-top: 6px;">You have <strong>${APP_STATE.maxFreeTrial} free messages</strong> to try it out — passes start at PKR __STARTER_PRICE__ (__STARTER_DAYS__ days) or PKR __MONTHLY_PRICE__/month.</p>`;
 
             const welcomeHtml = `
@@ -4483,16 +4493,29 @@
             const subBanner = document.getElementById('sidebar-active-sub-banner');
             const memCta = document.getElementById('sidebar-membership-cta');
             if (APP_STATE.isSubscribed) {
-                badge.className = 'badge-pill pro';
-                badge.innerHTML = '👑 Full Access';
-                if (subBanner) {
-                    const expLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
-                    subBanner.textContent = expLabel
-                        ? `👑 Full Access Active • Valid until ${expLabel}`
-                        : '👑 Full Access Active • Unlimited Chats';
-                    subBanner.style.display = 'block';
+                const isStarter = (tier || APP_STATE.currentTier) === 'starter';
+                const expLabel = formatPktExpiryDate(APP_STATE.subscriptionExpiry);
+                if (isStarter) {
+                    badge.className = 'badge-pill starter';
+                    badge.innerHTML = '⚡ __STARTER_DAYS__-Day Pass';
+                    if (subBanner) {
+                        subBanner.textContent = expLabel
+                            ? `⚡ __STARTER_DAYS__-Day Starter Active • Valid until ${expLabel}`
+                            : '⚡ __STARTER_DAYS__-Day Starter Active • Unlimited Chats';
+                        subBanner.style.display = 'block';
+                    }
+                    if (memCta) memCta.textContent = '👑 Upgrade to 30-Day Monthly (PKR __MONTHLY_PRICE__)';
+                } else {
+                    badge.className = 'badge-pill pro';
+                    badge.innerHTML = '👑 Full Access';
+                    if (subBanner) {
+                        subBanner.textContent = expLabel
+                            ? `👑 Full Access Active • Valid until ${expLabel}`
+                            : '👑 Full Access Active • Unlimited Chats';
+                        subBanner.style.display = 'block';
+                    }
+                    if (memCta) memCta.textContent = '👑 Extend / Renew Pass';
                 }
-                if (memCta) memCta.textContent = '👑 Extend / Renew Pass';
             } else {
                 badge.className = 'badge-pill trial';
                 badge.innerHTML = '⚡ Free Trial';

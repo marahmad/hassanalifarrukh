@@ -144,8 +144,14 @@ def notify_user_bonus_email(user: dict, bonus_delta: int, new_total_limit: int) 
     return ok
 
 
-def notify_user_activated_email(user: dict, days: int, expiry_str: str, referral_code: str = "") -> bool:
-    """Notifies a user via email the moment their Full Access pass is activated."""
+def notify_user_activated_email(
+    user: dict,
+    days: int,
+    expiry_str: str,
+    referral_code: str = "",
+    tier: str = "",
+) -> bool:
+    """Notifies a user via email the moment their 7-Day Starter or 30-Day Full Access pass is activated."""
     if not user or not is_email_notifications_enabled():
         return False
     email = (user.get("email") or "").strip()
@@ -160,13 +166,35 @@ def notify_user_activated_email(user: dict, days: int, expiry_str: str, referral
         if ref_code
         else ""
     )
-    subject = "👑 Your Hassan AI Full Access Pass is Active!"
+
+    tier_norm = str(tier or "").strip().lower()
+    starter_days = int(getattr(cfg, "STARTER_DAYS", 7))
+    monthly_price = int(getattr(cfg, "MONTHLY_PRICE_PKR", 1000))
+    if tier_norm in ("starter", "pro"):
+        is_starter = tier_norm == "starter"
+    else:
+        is_starter = int(days or 30) <= starter_days
+
+    if is_starter:
+        subject = f"⚡ Your Hassan AI {starter_days}-Day Starter Pass is Active!"
+        title = f"You're In — {starter_days}-Day Starter Pass Active!"
+        plan_label = f"{starter_days}-Day Starter Pass ({days} days)"
+        upgrade_line = (
+            f"<br><strong>Upgrade Anytime:</strong> Switch to 30-Day Full Access (PKR {monthly_price:,}/mo) "
+            f"whenever you want a full month of daily accountability."
+        )
+    else:
+        subject = "👑 Your Hassan AI Full Access Pass is Active!"
+        title = "You're In — Full Access Active!"
+        plan_label = f"Full Access Pass ({days} days)"
+        upgrade_line = ""
+
     html_body = _wrap_card_html(
-        title="You're In — Full Access Active!",
+        title=title,
         intro=f"Assalamu Alaikum {name} — your payment has been verified and unlimited chats on Hassan AI are now unlocked.",
         highlight_box=(
-            f"<strong>Plan:</strong> Full Access Pass ({days} days)<br>"
-            f"<strong>Valid Until:</strong> {html_lib.escape(expiry_str)}{ref_line}"
+            f"<strong>Plan:</strong> {plan_label}<br>"
+            f"<strong>Valid Until:</strong> {html_lib.escape(expiry_str)}{ref_line}{upgrade_line}"
         ),
         cta_label="Open Hassan AI Now →",
         cta_url=chat_url,
@@ -174,7 +202,7 @@ def notify_user_activated_email(user: dict, days: int, expiry_str: str, referral
     )
     text_body = (
         f"Assalamu Alaikum!\n\n"
-        f"Your Hassan AI Full Access Pass ({days} days) is now active until {expiry_str}.\n"
+        f"Your Hassan AI {plan_label} is now active until {expiry_str}.\n"
         f"Open chat: {chat_url}\n"
     )
     ok, _ = send_user_email(email, subject, html_body, text_body)

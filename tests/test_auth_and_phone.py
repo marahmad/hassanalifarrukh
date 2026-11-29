@@ -1584,6 +1584,99 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn("Want +3 Free", r_home.text)
         self.assertNotIn("Unofficial AI", r_home.text)
 
+    def test_weekly_starter_plan_end_to_end_dashboard_and_chatbot_awareness(self):
+        from datetime import datetime, timedelta, timezone
+        from src import emailer
+        from src.persona import build_hassan_chat_messages
+
+        # 1. Create a referrer + a friend who applies referral code, then buys the cheaper 7-Day Starter Pass
+        referrer = database.get_or_create_google_user("g_ref_owner", "refowner@example.com", "Ref Owner")
+        ref_code = referrer["referral_code"]
+
+        starter_u = database.get_or_create_google_user("g_week_buyer", "weekbuyer@example.com", "Week Buyer")
+        s_uid = starter_u["phone_number"]
+        ok_ref, _ = database.apply_referral_code(s_uid, ref_code)
+        self.assertTrue(ok_ref)
+
+        # Admin logs in and activates Week Buyer for 7 days via /api/admin/activate
+        self.assertEqual(
+            self.client.post("/api/admin/login", json={"passkey": config.ADMIN_PASSWORD}).status_code,
+            200,
+        )
+        sent_emails = []
+        with patch.object(emailer, "is_email_notifications_enabled", return_value=True), \
+             patch.object(emailer, "send_user_email", side_effect=lambda to, subj, html_b, txt_b: (sent_emails.append((to, subj, html_b, txt_b)) or True, "ok")):
+            r_act7 = self.client.post("/api/admin/activate", json={"identifier": "weekbuyer@example.com", "days": 7})
+            self.assertEqual(r_act7.status_code, 200)
+            self.assertEqual(r_act7.json()["tier"], "starter")
+
+        self.assertEqual(len(sent_emails), 1)
+        self.assertIn("7-Day Starter Pass is Active", sent_emails[0][1])
+        self.assertIn("Upgrade Anytime", sent_emails[0][2])
+
+        # Cheap PKR 300 7-day pass must NOT increment the 3-friends = 1-free-month counter yet
+        self.assertEqual(database.get_user_by_identifier(referrer["phone_number"])["referral_count"], 0)
+        self.assertEqual(database.get_user_by_identifier(s_uid)["referral_credited"], 0)
+
+        # 2. evaluate_user_access & /api/auth/me report tier == "starter" (not "pro")
+        u_after_7d = database.get_user_by_identifier(s_uid)
+        can_c, st_c, tier_c = database.evaluate_user_access(u_after_7d)
+        self.assertTrue(can_c)
+        self.assertEqual(st_c, "subscribed")
+        self.assertEqual(tier_c, "starter")
+
+        self.client.cookies.set(user_auth.USER_SESSION_COOKIE, user_auth.generate_user_session_token(s_uid))
+        r_me = self.client.get("/api/auth/me")
+        self.assertEqual(r_me.status_code, 200)
+        self.assertEqual(r_me.json()["user"]["tier"], "starter")
+        self.assertTrue(r_me.json()["user"]["is_subscribed"])
+
+        # 3. First chat turn on 7-Day Starter delivers Starter-specific welcome + passes tier="starter" & expiry to LLM
+        captured_prompts = []
+
+        def fake_gen(msgs, status):
+            captured_prompts.append((msgs, status))
+            return "Chalo is hafte ka seedha target set karte hain."
+
+        with patch.object(server, "groq_client", object()), \
+             patch.object(server, "_generate_ai_reply", side_effect=fake_gen):
+            r_chat = self.client.post("/api/chat", json={"message": "Mera konsa plan active hai aur is week kya karun?"})
+            self.assertEqual(r_chat.status_code, 200)
+            body = r_chat.json()
+            self.assertIn("7-Day Starter Pass is active", body["reply"])
+            self.assertEqual(body["user"]["tier"], "starter")
+
+        self.assertEqual(len(captured_prompts), 1)
+        sys_prompt_sent = captured_prompts[0][0][0]["content"]
+        self.assertIn("7-DAY WEEKLY STARTER MEMBER CONTEXT", sys_prompt_sent)
+        self.assertIn("remaining on their pass", sys_prompt_sent)
+
+        # End-of-week (<=2 days left) injects natural upgrade nudge to 30-Day Full Access
+        soon_exp = (datetime.now(timezone.utc) + timedelta(hours=30)).isoformat().replace("+00:00", "Z")
+        soon_msgs = build_hassan_chat_messages("Aaj ka update", tier="starter", subscription_expiry=soon_exp)
+        self.assertIn("wrapping up soon", soon_msgs[0]["content"])
+        self.assertIn("30-Day Full Access Pass", soon_msgs[0]["content"])
+
+        # 4. Also activate a 30-Day Monthly user and verify Admin Dashboard distinguishes both plans everywhere
+        database.activate_user("03217778899", days=30)
+        r_dash = self.client.get("/admin/dashboard")
+        self.assertEqual(r_dash.status_code, 200)
+        self.assertIn("7D STARTER", r_dash.text)
+        self.assertIn("FULL ACCESS", r_dash.text)
+        self.assertIn("setModalPlanDays(7)", r_dash.text)
+        self.assertIn("setModalPlanDays(30)", r_dash.text)
+        self.assertIn("PKR 1,300", r_dash.text)  # 1,000 monthly + 300 starter
+
+        convs = database.get_chat_conversations()
+        starter_conv = next(c for c in convs if c["user_id"] == s_uid)
+        self.assertEqual(starter_conv["tier"], "starter")
+        self.assertTrue(starter_conv["is_subscribed"])
+
+        # 5. Upgrading Week Buyer to 30-Day Monthly upgrades tier -> "pro" AND credits referrer!
+        database.activate_user(s_uid, days=30)
+        self.assertEqual(database.get_user_by_identifier(s_uid)["tier"], "pro")
+        self.assertEqual(database.get_user_by_identifier(referrer["phone_number"])["referral_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

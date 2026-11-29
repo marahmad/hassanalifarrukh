@@ -17,9 +17,10 @@ Core Conversational Behavior:
 """
 
 from datetime import datetime, timezone
+import math
 import re
 
-from src.config import CHAT_HISTORY_CONTEXT_MESSAGES
+from src.config import CHAT_HISTORY_CONTEXT_MESSAGES, MONTHLY_PRICE_PKR, STARTER_DAYS, STARTER_PRICE_PKR
 
 # Unambiguous Roman Urdu / Pakistani mobile shorthand markers
 # (Carefully excludes English words like "main", "to", "is", "me", "my", "he", "so", "no", "hi", "or", "in", "on", "at", "do", "go", "up", "by", "us", "am", "be")
@@ -214,6 +215,26 @@ HASSAN_ALI_FARRUKH_SYSTEM_PROMPT = """You are Hassan Ali Farrukh's AI Mentor (@h
 """
 
 
+def _compute_days_until_expiry(expiry_iso: str) -> int | None:
+    """Computes whole days remaining until UTC `subscription_expiry` (0 if already expired, None if missing)."""
+    if not expiry_iso:
+        return None
+    try:
+        iso = str(expiry_iso).strip()
+        if iso.endswith("Z"):
+            iso = iso[:-1] + "+00:00"
+        dt = datetime.fromisoformat(iso)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        now_utc = datetime.now(timezone.utc)
+        secs = (dt - now_utc).total_seconds()
+        if secs <= 0:
+            return 0
+        return max(1, int(math.ceil(secs / 86400.0)))
+    except Exception:
+        return None
+
+
 def build_hassan_chat_messages(
     user_query: str,
     retrieved_context: list[str] = None,
@@ -222,10 +243,11 @@ def build_hassan_chat_messages(
     user_name: str = "",
     user_memory: str = "",
     trial_remaining: int | None = None,
+    subscription_expiry: str = "",
 ) -> list[dict]:
     """
     Constructs a token-efficient multi-turn chat payload (~45% leaner to avoid Groq 8k TPM 429s)
-    integrating Hassan's worldview, memory card, RAG snippets, and strict language/pronoun locks.
+    integrating Hassan's worldview, memory card, RAG snippets, plan tier awareness, and strict language locks.
     """
     if retrieved_context:
         trimmed_chunks = [c.strip()[:460] for c in retrieved_context[:4] if c and c.strip()]
@@ -251,23 +273,44 @@ def build_hassan_chat_messages(
     if returning_note:
         user_context += returning_note
 
-    if tier.lower() == "trial":
+    tier_lower = (tier or "pro").strip().lower()
+    if tier_lower == "trial":
         if trial_remaining is not None and trial_remaining <= 1:
             tier_instructions = (
                 "\n### FINAL FREE TRIAL TURN (HIGH-VALUE CLIMAX):\n"
                 "This is the user's LAST free trial message. Do NOT end with dry diagnostic questions. "
                 "Deliver your sharpest, most memorable diagnosis and a concrete immediate game plan they can execute tonight, "
-                "and naturally mention that once they unlock Full Access you'll stay in their corner to track their daily progress.\n"
+                f"and naturally mention that once they unlock the {STARTER_DAYS}-Day Starter Pass (PKR {STARTER_PRICE_PKR:,}) or Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) you'll stay in their corner to track their daily progress.\n"
             )
         else:
             tier_instructions = (
                 "\n### RESPONSE STYLE:\n"
                 "Keep your reply sharp, personal, and unmistakably Hassan (2–3 tight paragraphs max, zero fluff).\n"
             )
+    elif tier_lower == "starter":
+        days_left = _compute_days_until_expiry(subscription_expiry)
+        days_note = (
+            f" ({days_left} {'day' if days_left == 1 else 'days'} remaining on their pass)"
+            if days_left is not None
+            else ""
+        )
+        upgrade_nudge = (
+            f" Since their {STARTER_DAYS}-day pass is wrapping up soon, naturally check in on their week's progress when relevant and remind them they can upgrade to the 30-Day Full Access Pass (PKR {MONTHLY_PRICE_PKR:,}/mo) anytime so daily accountability doesn't break."
+            if (days_left is not None and days_left <= 2)
+            else ""
+        )
+        tier_instructions = (
+            f"\n### 7-DAY WEEKLY STARTER MEMBER CONTEXT:\n"
+            f"This member is on the cheaper {STARTER_DAYS}-Day Weekly Starter Pass (PKR {STARTER_PRICE_PKR:,}){days_note} — NOT the 30-day monthly plan. "
+            f"Coach them around a focused {STARTER_DAYS}-day this-week execution sprint so they build tangible momentum this week (2–4 crisp paragraphs, never a list or essay). "
+            f"If they ask about their plan or expiry, confirm their {STARTER_DAYS}-Day Starter Pass{days_note} and let them know they can upgrade to 30-Day Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) anytime.{upgrade_nudge}\n"
+        )
     else:
+        days_left = _compute_days_until_expiry(subscription_expiry)
+        days_note = f" ({days_left} days remaining)" if days_left is not None else ""
         tier_instructions = (
             "\n### RESPONSE STYLE:\n"
-            "Full Access member — give straight-talking, tailored guidance with authentic Hassan energy in 2–4 crisp paragraphs (never a list or essay).\n"
+            f"30-Day Full Access member (PKR {MONTHLY_PRICE_PKR:,}/mo){days_note} — give straight-talking, tailored guidance and long-horizon accountability with authentic Hassan energy in 2–4 crisp paragraphs (never a list or essay).\n"
         )
 
     detected_lang = _detect_query_language(user_query, history=history)
@@ -330,10 +373,17 @@ def build_hassan_prompt(
     history: list[dict] = None,
     user_name: str = "",
     user_memory: str = "",
+    subscription_expiry: str = "",
 ) -> str:
     """Backward-compatible single-prompt builder."""
     messages = build_hassan_chat_messages(
-        user_query, retrieved_context, tier=tier, history=history, user_name=user_name, user_memory=user_memory
+        user_query,
+        retrieved_context,
+        tier=tier,
+        history=history,
+        user_name=user_name,
+        user_memory=user_memory,
+        subscription_expiry=subscription_expiry,
     )
     combined = []
     for m in messages:

@@ -735,7 +735,8 @@ def evaluate_user_access(user: dict) -> tuple[bool, str, str]:
     """Pure in-memory access evaluation from an already-fetched user dict (zero DB round trips)."""
     expiry = _parse_dt(user.get("subscription_expiry"))
     if expiry and expiry > _utc_now():
-        return True, "subscribed", "pro"
+        sub_tier = "starter" if str(user.get("tier") or "").strip().lower() == "starter" else "pro"
+        return True, "subscribed", sub_tier
 
     used = user.get("trial_questions_used", 0) or 0
     if used < get_user_trial_limit(user):
@@ -896,13 +897,21 @@ def reject_payment_by_trx(trx_id: str) -> tuple[bool, dict | str]:
 
 
 def activate_user(phone_number: str, days: int = 30, tier: str = "pro") -> tuple[datetime, str, str, dict | None]:
-    raw_tier = str(tier or "").strip().lower()
-    tier_clean = "starter" if (days <= 7 or raw_tier in ("starter", "weekly", "7d")) else "pro"
-
     user = get_or_create_user(phone_number)
     user_id = user["phone_number"]
     now = _utc_now()
     curr_exp = _parse_dt(user.get("subscription_expiry"))
+    raw_tier = str(tier or "").strip().lower()
+    explicit_starter = raw_tier in ("starter", "weekly", "7d")
+    has_active_pro = bool(curr_exp and curr_exp > now and str(user.get("tier") or "").strip().lower() == "pro")
+
+    if explicit_starter and not has_active_pro:
+        tier_clean = "starter"
+    elif days <= 7 and not has_active_pro:
+        tier_clean = "starter"
+    else:
+        tier_clean = "pro"
+
     base_time = max(curr_exp, now) if curr_exp else now
     new_expiry = base_time + timedelta(days=days)
     referrer_reward = None
@@ -920,8 +929,8 @@ def activate_user(phone_number: str, days: int = 30, tier: str = "pro") -> tuple
             WHERE phone_number = ? AND status = 'pending'
         """, (user_id,))
 
-        # Referral reward handling
-        if user.get("referred_by") and not user.get("referral_credited"):
+        # 3-paid-friends -> 30 FREE days reward counts full monthly ('pro') activations
+        if tier_clean == "pro" and user.get("referred_by") and not user.get("referral_credited"):
             ref_code = user["referred_by"].upper()
             db.execute("SELECT * FROM users WHERE UPPER(referral_code) = ?", (ref_code,))
             ref_row = db.fetchone()
@@ -1609,6 +1618,12 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
                 canon_phone = u.get("contact_phone") or (
                     uid if is_canonical_pk_phone(uid) else ""
                 )
+                is_sub = bool(u.get("is_subscribed", False))
+                eff_tier = (
+                    ("starter" if str(u.get("tier") or "").strip().lower() == "starter" else "pro")
+                    if is_sub
+                    else "trial"
+                )
                 conversations.append(
                     {
                         "user_id": uid,
@@ -1616,7 +1631,9 @@ def get_chat_conversations(limit_users: int = 100, messages_per_user: int = 100)
                         "email": (u.get("email") or "").strip(),
                         "contact_phone": canon_phone,
                         "auth_provider": u.get("auth_provider") or "phone",
-                        "is_subscribed": bool(u.get("is_subscribed", False)),
+                        "is_subscribed": is_sub,
+                        "tier": eff_tier,
+                        "subscription_expiry": u.get("subscription_expiry") or "",
                         "trial_questions_used": u.get("trial_questions_used", 0) or 0,
                         "bonus_trial_questions": u.get("bonus_trial_questions", 0) or 0,
                         "max_free_trial": get_user_trial_limit(u),

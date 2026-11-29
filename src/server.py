@@ -503,7 +503,7 @@ def _public_user_payload(user: dict, streak: dict | None = None) -> dict:
         "auth_provider": user.get("auth_provider") or "google",
         "contact_phone": contact_phone,
         "display_phone": format_pk_phone_display(contact_phone) if contact_phone else "",
-        "tier": "pro" if is_sub else "trial",
+        "tier": ("starter" if str(user.get("tier") or "").strip().lower() == "starter" else "pro") if is_sub else "trial",
         "is_subscribed": is_sub,
         "starter_price_pkr": STARTER_PRICE_PKR,
         "starter_days": STARTER_DAYS,
@@ -617,7 +617,16 @@ After paying, send your screenshot on WhatsApp or reply with your Transaction ID
 
 
 def build_welcome_message(tier: str, referral_code: str) -> str:
-    """Builds the first-time paid welcome message with referral incentives."""
+    """Builds the first-time paid welcome message tailored to 7-Day Starter vs 30-Day Full Access."""
+    if str(tier or "").strip().lower() == "starter":
+        return f"""You're in! ⚡
+
+Your {STARTER_DAYS}-Day Starter Pass is active — agle {STARTER_DAYS} din koi limit nahi, jab dil kare text ya voice note bhej do. Anytime you want a full month of daily accountability, you can upgrade to the 30-Day Full Access Pass (PKR {MONTHLY_PRICE_PKR:,}/mo).
+
+━━━━━━━━━━━━━━━━
+🎁 Your invite code: {referral_code}
+Share it with 3 friends — jab woh Full Access subscribe karein ge, tumhe 1 month FREE mil jayega."""
+
     return f"""You're in! 🎉
 
 Your Full Access pass is active — koi limit nahi, jab dil kare seedha message kar do.
@@ -635,7 +644,9 @@ def format_stats_summary(metrics: dict) -> str:
         f"• Total Inbound Users: {metrics['total_users']}\n"
         f"• Total Queries Handled: {metrics['total_queries']}\n\n"
         f"💳 *Subscribers & Conversion:*\n"
-        f"• Active Paid Members (PKR {MONTHLY_PRICE_PKR:,}/mo): {metrics['active_subscribers']}\n"
+        f"• Active Paid Members: {metrics['active_subscribers']} "
+        f"(Monthly PKR {MONTHLY_PRICE_PKR:,}: {metrics.get('monthly_subscribers', 0)} | "
+        f"{STARTER_DAYS}D Starter PKR {STARTER_PRICE_PKR:,}: {metrics.get('starter_subscribers', 0)})\n"
         f"• Conversion Rate: {metrics['conversion_rate']}%\n"
         f"• Estimated MRR: PKR {metrics['estimated_mrr_pkr']:,} / month\n\n"
         f"🆓 *Trial Funnel:*\n"
@@ -650,18 +661,30 @@ def format_stats_summary(metrics: dict) -> str:
 
 def parse_activate_args(parts: list[str]) -> tuple[str | None, str, int, str]:
     """
-    Parses `/activate <phone_or_email_or_id> [days]` (also tolerates legacy tier token).
+    Parses `/activate <phone_or_email_or_id> [starter|pro] [days]`.
     Accepts any Pakistani mobile format (normalized to 923XXXXXXXXX), an email address,
     or an internal user ID (u_.../google_...).
     Returns: (target_identifier_or_None, tier, days, error_message)
     """
     raw_target = parts[1].strip()
-    tier = "pro"
-    days = 30
+    explicit_tier = ""
+    days = None
     for p in parts[2:]:
         p_clean = p.strip().lower()
         if p_clean.isdigit():
             days = int(p_clean)
+        elif p_clean in ("starter", "weekly", "7d", "week"):
+            explicit_tier = "starter"
+        elif p_clean in ("pro", "monthly", "full", "30d", "month"):
+            explicit_tier = "pro"
+
+    if days is None:
+        days = STARTER_DAYS if explicit_tier == "starter" else 30
+
+    if explicit_tier:
+        tier = explicit_tier
+    else:
+        tier = "starter" if days <= STARTER_DAYS else "pro"
 
     if "@" in raw_target:
         if not is_valid_email(raw_target):
@@ -1369,7 +1392,8 @@ async def api_admin_activate(request: Request):
         return JSONResponse({"status": "error", "message": "Invalid request payload."}, status_code=400)
 
     raw_target = str(data.get("identifier") or data.get("phone") or "").strip()
-    days_raw = data.get("days", 30)
+    raw_tier_hint = str(data.get("tier") or "").strip().lower()
+    days_raw = data.get("days", STARTER_DAYS if raw_tier_hint in ("starter", "weekly", "7d") else 30)
     try:
         days = max(1, int(days_raw))
     except Exception:
@@ -1378,7 +1402,11 @@ async def api_admin_activate(request: Request):
     if not raw_target:
         return JSONResponse({"status": "error", "message": "Please enter a phone number or email."}, status_code=400)
 
-    target_id, tier_parsed, days_parsed, err = parse_activate_args(["/activate", raw_target, str(days)])
+    cmd_parts = ["/activate", raw_target]
+    if raw_tier_hint in ("starter", "weekly", "7d", "pro", "monthly"):
+        cmd_parts.append(raw_tier_hint)
+    cmd_parts.append(str(days))
+    target_id, tier_parsed, days_parsed, err = parse_activate_args(cmd_parts)
     if not target_id:
         return JSONResponse({"status": "error", "message": err}, status_code=400)
 
@@ -1387,7 +1415,13 @@ async def api_admin_activate(request: Request):
     activated_user = get_user_by_identifier(target_id)
     email_sent = False
     if activated_user:
-        email_sent = notify_user_activated_email(activated_user, days=days_parsed, expiry_str=expiry_fmt, referral_code=ref_code)
+        email_sent = notify_user_activated_email(
+            activated_user,
+            days=days_parsed,
+            expiry_str=expiry_fmt,
+            referral_code=ref_code,
+            tier=tier_activated,
+        )
 
     return {
         "status": "ok",
@@ -1510,7 +1544,10 @@ async def api_admin_insights(request: Request):
         u_msgs = [m["content"].strip()[:200] for m in (c.get("messages") or []) if m.get("role") == "user" and (m.get("content") or "").strip()]
         if not u_msgs:
             continue
-        status_tag = "PAID" if c.get("is_subscribed") else f"TRIAL({c.get('trial_questions_used', 0)}/{c.get('max_free_trial', 5)})"
+        if c.get("is_subscribed"):
+            status_tag = "7D-STARTER" if c.get("tier") == "starter" else "MONTHLY-PRO"
+        else:
+            status_tag = f"TRIAL({c.get('trial_questions_used', 0)}/{c.get('max_free_trial', 5)})"
         user_samples.append(f"- [{status_tag}] " + " | ".join(u_msgs[-4:]))
 
     if not user_samples:
@@ -1540,7 +1577,7 @@ async def api_admin_insights(request: Request):
         "You are a sharp growth strategist analyzing anonymized user chats from Hassan Ali Farrukh's AI Mentor app (Pakistan).\n"
         "Return a crisp, scannable executive brief with EXACTLY these 3 plain-text sections (no markdown **bold**):\n\n"
         "1. TOP 3 USER STRUGGLES:\n(3 concise bullets summarizing what real people are actually asking about)\n\n"
-        "2. DROP-OFF & CONVERSION SIGNALS:\n(2-3 sharp observations on why trial users stopped early or what would make them subscribe for PKR 1,000/mo)\n\n"
+        "2. DROP-OFF & CONVERSION SIGNALS:\n(2-3 sharp observations on why trial users stopped early, how 7D-STARTER users behave vs MONTHLY-PRO, or what would convert more users to PKR 300/7d or PKR 1,000/mo)\n\n"
         "3. 3 VIRAL TIKTOK / REEL HOOKS TO FILM NEXT:\n(3 punchy Roman Urdu/English opening lines directly inspired by real user pain points below)\n\n"
         f"Feedback Score: 👍 {fb['up']} / 👎 {fb['down']} ({fb['satisfaction_pct']}%)\n"
         f"Recent Disliked Replies:\n{neg_block}\n\n"
@@ -1626,7 +1663,7 @@ async def telegram_webhook(request: Request):
         new_exp, tier_act, ref_code, _ = activate_user(uid, days=act_days, tier=act_tier)
         expiry_fmt = _format_pkt_ymd(new_exp)
         user_obj = get_user_by_identifier(uid) or {}
-        notify_user_activated_email(user_obj, days=act_days, expiry_str=expiry_fmt, referral_code=ref_code)
+        notify_user_activated_email(user_obj, days=act_days, expiry_str=expiry_fmt, referral_code=ref_code, tier=tier_act)
 
         wa_target = user_obj.get("contact_phone") or (uid if is_canonical_pk_phone(uid) else "")
         if wa_target and WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID:
@@ -1835,9 +1872,14 @@ async def receive_whatsapp(request: Request):
                     )
 
                     label = f"+{target_wa}" if target_wa else target_id
+                    act_plan_label = (
+                        f"{STARTER_DAYS}-Day Starter Pass (PKR {STARTER_PRICE_PKR:,})"
+                        if tier_activated == "starter"
+                        else f"Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo)"
+                    )
                     send_whatsapp_text(
                         sender_phone,
-                        f"✅ User {label} activated on Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) for {days} days until {_format_pkt_ymd(new_exp)}!\nReferral Code: {ref_code}",
+                        f"✅ User {label} activated on {act_plan_label} for {days} days until {_format_pkt_ymd(new_exp)}!\nReferral Code: {ref_code}",
                     )
 
                     if target_wa:
@@ -1957,6 +1999,7 @@ async def receive_whatsapp(request: Request):
                 user_name=u_pre.get("name", ""),
                 user_memory=u_pre.get("memory_summary", ""),
                 trial_remaining=pre_remaining,
+                subscription_expiry=u_pre.get("subscription_expiry") or "",
             )
             ai_reply = _generate_ai_reply(messages, status)
         else:
@@ -2073,8 +2116,13 @@ async def process_chat(request: Request):
 
             new_exp, tier_activated, ref_code, referrer_reward = activate_user(target_id, days=days, tier=tier)
             label = f"+{target_id}" if is_canonical_pk_phone(target_id) else target_id
+            act_plan_label = (
+                f"{STARTER_DAYS}-Day Starter Pass (PKR {STARTER_PRICE_PKR:,})"
+                if tier_activated == "starter"
+                else f"Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo)"
+            )
             reply = (
-                f"✅ User {label} activated on Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) for {days} days until {_format_pkt_ymd(new_exp)}!\n"
+                f"✅ User {label} activated on {act_plan_label} for {days} days until {_format_pkt_ymd(new_exp)}!\n"
                 f"Referral Code: {ref_code}"
             )
             if referrer_reward:
@@ -2229,6 +2277,7 @@ async def process_chat(request: Request):
             user_name=current_user.get("name", ""),
             user_memory=current_user.get("memory_summary", ""),
             trial_remaining=pre_remaining,
+            subscription_expiry=current_user.get("subscription_expiry") or "",
         )
         try:
             ai_reply = _generate_ai_reply(messages, status)
@@ -2642,6 +2691,7 @@ async def process_chat_stream(request: Request):
         user_name=current_user.get("name", ""),
         user_memory=current_user.get("memory_summary", ""),
         trial_remaining=pre_remaining,
+        subscription_expiry=current_user.get("subscription_expiry") or "",
     )
 
     def event_stream():

@@ -172,8 +172,9 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     has_sub = True
 
             if has_sub:
-                plan_label = "FULL ACCESS"
-                plan_style = "#34d399"
+                is_starter_sub = str(u.get("tier") or "").strip().lower() == "starter"
+                plan_label = f"{STARTER_DAYS}D STARTER" if is_starter_sub else "FULL ACCESS"
+                plan_style = "#38bdf8" if is_starter_sub else "#34d399"
                 status_html = """<span class="status-pill" style="color: #34d399; background: rgba(52, 211, 153, 0.1);">● ACTIVE</span>"""
                 expiry_fmt = f"""<span style="color: #ffffff; font-weight: 500;">{_escape(_format_pkt_date(expiry_raw))}</span>"""
             else:
@@ -239,6 +240,8 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
 
     total_users = metrics.get("total_users", 0) or 0
     real_active_subs = metrics.get("active_subscribers", 0) or 0
+    real_monthly_subs = int(metrics.get("monthly_subscribers", 0) or 0)
+    real_starter_subs = int(metrics.get("starter_subscribers", 0) or 0)
     real_subs_percent = min(100, int((real_active_subs / total_users) * 100)) if total_users > 0 else 0
 
     real_mrr = metrics.get("estimated_mrr_pkr", 0) or 0
@@ -1988,7 +1991,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     <div class="card-header">
                         <div>
                             <span>Active Subscribers</span>
-                            {info_badge(f"Users with an unexpired Full Access monthly pass (PKR {MONTHLY_PRICE_PKR:,}/mo).")}
+                            {info_badge(f"Users with an unexpired {STARTER_DAYS}-Day Starter (PKR {STARTER_PRICE_PKR:,}) or 30-Day Full Access (PKR {MONTHLY_PRICE_PKR:,}/mo) pass.")}
                         </div>
                         <span style="color: var(--text-primary);"><span id="card-conversion-rate">{metrics['conversion_rate']}</span>% paid {info_badge("Percentage of all registered users who currently have an active paid subscription.")}</span>
                     </div>
@@ -2000,7 +2003,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                         <div class="progress-bar-fill" style="width: {real_subs_percent}%;"></div>
                     </div>
                     <div class="card-subtext">
-                        <span>Full Access: <strong style="color:#ffffff;">PKR {MONTHLY_PRICE_PKR:,}/mo</strong></span>
+                        <span>Monthly: <strong style="color:#34d399;">{real_monthly_subs}</strong> · {STARTER_DAYS}D Starter: <strong style="color:#38bdf8;">{real_starter_subs}</strong></span>
                         <span>Active Trials: <strong style="color:#ffffff;">{metrics['active_trials']}</strong></span>
                     </div>
                 </div>
@@ -2010,7 +2013,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     <div class="card-header">
                         <div>
                             <span>Active Monthly Revenue</span>
-                            {info_badge(f"Computed directly from current active subscribers multiplied by PKR {MONTHLY_PRICE_PKR:,}/mo.")}
+                            {info_badge(f"Computed from active 30-Day Full Access ({real_monthly_subs} × PKR {MONTHLY_PRICE_PKR:,}) + active {STARTER_DAYS}-Day Starter ({real_starter_subs} × PKR {STARTER_PRICE_PKR:,}).")}
                         </div>
                         <span style="color: #34d399; font-weight: 600;">{metrics['pending_payments']} Pending TRX</span>
                     </div>
@@ -2022,7 +2025,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                         <div class="progress-bar-fill" style="width: {mrr_bar_percent}%; background: #34d399;"></div>
                     </div>
                     <div class="card-subtext">
-                        <span>Rate: <strong style="color:#ffffff;">PKR {MONTHLY_PRICE_PKR:,} / member</strong></span>
+                        <span>Plans: <strong style="color:#ffffff;">PKR {STARTER_PRICE_PKR:,}/7d · PKR {MONTHLY_PRICE_PKR:,}/mo</strong></span>
                         <span>Paywalled: <strong style="color:#ffffff;">{metrics['paywalled_trials']}</strong></span>
                     </div>
                 </div>
@@ -2293,9 +2296,15 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 <h3 id="modal-title" style="font-size:16px; font-weight:600;">Manage User</h3>
                 <button onclick="closeActivateModal()" style="background:none; border:none; color:#a1a1aa; font-size:20px; cursor:pointer; padding:4px 8px;">✕</button>
             </div>
-            <div style="background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 12.5px; font-weight: 600; color: #34d399;">👑 Full Access Pass</span>
-                <span style="font-size: 13px; font-weight: 700; color: #ffffff;">PKR {MONTHLY_PRICE_PKR:,} / month</span>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" id="modal-plan-7d" onclick="setModalPlanDays({STARTER_DAYS})" style="background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:9px 10px; cursor:pointer; text-align:left; color:#e4e4e7;">
+                    <div style="font-size:12px; font-weight:700; color:#38bdf8;">⚡ {STARTER_DAYS}-Day Starter</div>
+                    <div style="font-size:11.5px; color:#ffffff; margin-top:2px;">PKR {STARTER_PRICE_PKR:,} · {STARTER_DAYS} days</div>
+                </button>
+                <button type="button" id="modal-plan-30d" onclick="setModalPlanDays(30)" style="background:rgba(52,211,153,0.16); border:1px solid #34d399; border-radius:10px; padding:9px 10px; cursor:pointer; text-align:left; color:#e4e4e7;">
+                    <div style="font-size:12px; font-weight:700; color:#34d399;">👑 30-Day Full Access</div>
+                    <div style="font-size:11.5px; color:#ffffff; margin-top:2px;">PKR {MONTHLY_PRICE_PKR:,} / month</div>
+                </button>
             </div>
             <div class="input-group">
                 <label class="input-label">User Pakistani Phone, Email, or ID</label>
@@ -2303,9 +2312,9 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             </div>
             <div class="input-group">
                 <label class="input-label">Days to Add</label>
-                <input id="modal-days" type="number" inputmode="numeric" class="input-field" value="30">
+                <input id="modal-days" type="number" inputmode="numeric" class="input-field" value="30" oninput="syncModalPlanHighlight()">
             </div>
-            <button onclick="submitModalActivate()" class="btn-primary" style="margin-top:8px; padding:12px; font-size:14px;">Activate Full Access</button>
+            <button id="modal-activate-submit-btn" onclick="submitModalActivate()" class="btn-primary" style="margin-top:8px; padding:12px; font-size:14px;">Activate Full Access (30d)</button>
 
             <div id="modal-bonus-zone" class="modal-bonus-zone" style="display:none;">
                 <span style="font-size: 12px; font-weight: 600; color: #e4e4e7;">🎁 Gift Bonus Free Messages</span>
@@ -2436,6 +2445,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 if ((c.email || '').toLowerCase().includes(q)) return true;
                 if ((c.contact_phone || '').toLowerCase().includes(q)) return true;
                 if ((c.user_id || '').toLowerCase().includes(q)) return true;
+                if ((c.tier || '').toLowerCase().includes(q)) return true;
                 return (c.messages || []).some(m => (m.content || '').toLowerCase().includes(q));
             }});
 
@@ -2454,7 +2464,9 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 const contact = c.email || c.contact_phone || c.user_id;
                 const maxTrial = c.max_free_trial || ({FREE_TRIAL_QUESTIONS} + (c.bonus_trial_questions || 0));
                 const badge = c.is_subscribed
-                    ? '<span class="status-pill" style="color:#34d399;background:rgba(52,211,153,0.1);font-size:10px;padding:2px 6px;">PRO</span>'
+                    ? (c.tier === 'starter'
+                        ? '<span class="status-pill" style="color:#38bdf8;background:rgba(56,189,248,0.12);font-size:10px;padding:2px 6px;">{STARTER_DAYS}D STARTER</span>'
+                        : '<span class="status-pill" style="color:#34d399;background:rgba(52,211,153,0.1);font-size:10px;padding:2px 6px;">FULL ACCESS</span>')
                     : (c.trial_questions_used >= maxTrial
                         ? '<span class="status-pill" style="color:#f87171;background:rgba(248,113,113,0.1);font-size:10px;padding:2px 6px;">PAYWALLED</span>'
                         : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;">TRIAL ' + (c.trial_questions_used || 0) + '/' + maxTrial + '</span>');
@@ -2504,12 +2516,18 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
             const contactParts = [conv.email, conv.contact_phone].filter(Boolean);
             const subtitle = contactParts.length ? contactParts.join(' · ') : conv.user_id;
             const activateTarget = conv.contact_phone || conv.email || conv.user_id;
+            const maxConvTrial = conv.max_free_trial || ({FREE_TRIAL_QUESTIONS} + (conv.bonus_trial_questions || 0));
+            const headerPlanBadge = conv.is_subscribed
+                ? (conv.tier === 'starter'
+                    ? '<span class="status-pill" style="color:#38bdf8;background:rgba(56,189,248,0.12);font-size:10px;padding:2px 6px;margin-left:6px;">⚡ {STARTER_DAYS}D STARTER</span>'
+                    : '<span class="status-pill" style="color:#34d399;background:rgba(52,211,153,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">👑 FULL ACCESS</span>')
+                : '<span class="status-pill" style="color:#fbbf24;background:rgba(251,191,36,0.1);font-size:10px;padding:2px 6px;margin-left:6px;">TRIAL ' + (conv.trial_questions_used || 0) + '/' + maxConvTrial + '</span>';
 
             headerEl.innerHTML =
                 '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">'
                 + '<button type="button" onclick="closeMobileConversationThread()" class="chat-mobile-back">← Chats</button>'
                 + '<div style="min-width:0;">'
-                + '<div style="font-size:14px;font-weight:600;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(conv.name || 'User') + '</div>'
+                + '<div style="font-size:14px;font-weight:600;color:#ffffff;display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span>' + escapeHtml(conv.name || 'User') + '</span>' + headerPlanBadge + '</div>'
                 + '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(subtitle) + ' · ' + (conv.message_count || 0) + ' msgs</div>'
                 + '</div>'
                 + '</div>'
@@ -2716,6 +2734,31 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                     : '{total_users} Total Registered';
             }}
         }}
+        function syncModalPlanHighlight() {{
+            const d = parseInt(document.getElementById('modal-days')?.value || '30', 10) || 30;
+            const b7 = document.getElementById('modal-plan-7d');
+            const b30 = document.getElementById('modal-plan-30d');
+            const subBtn = document.getElementById('modal-activate-submit-btn');
+            const isStarter = d <= {STARTER_DAYS};
+            if (b7) {{
+                b7.style.background = isStarter ? 'rgba(56,189,248,0.18)' : 'rgba(56,189,248,0.06)';
+                b7.style.borderColor = isStarter ? '#38bdf8' : 'rgba(56,189,248,0.25)';
+            }}
+            if (b30) {{
+                b30.style.background = !isStarter ? 'rgba(52,211,153,0.16)' : 'rgba(52,211,153,0.06)';
+                b30.style.borderColor = !isStarter ? '#34d399' : 'rgba(52,211,153,0.25)';
+            }}
+            if (subBtn) {{
+                subBtn.textContent = isStarter
+                    ? 'Activate {STARTER_DAYS}-Day Starter (' + d + 'd)'
+                    : 'Activate Full Access (' + d + 'd)';
+            }}
+        }}
+        function setModalPlanDays(n) {{
+            const inp = document.getElementById('modal-days');
+            if (inp) inp.value = String(n);
+            syncModalPlanHighlight();
+        }}
         function setModalBonus(n) {{
             const inp = document.getElementById('modal-bonus-count');
             if (inp) inp.value = String(n);
@@ -2744,6 +2787,7 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
                 delBtn.disabled = false;
                 delBtn.textContent = 'Delete User Permanently';
             }}
+            syncModalPlanHighlight();
             syncModalDangerZone();
             document.getElementById('activate-modal').style.display = 'flex';
         }}
