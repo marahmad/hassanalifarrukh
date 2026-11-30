@@ -48,6 +48,7 @@ instagram_archive/
 data/*.png
 *.png
 !static/apple-touch-icon.png
+!static/favicon.png
 
 # Local Databases, Vector Stores & Runtime Cache
 *.db

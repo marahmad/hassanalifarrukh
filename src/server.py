@@ -1314,6 +1314,8 @@ ALLOWED_STATIC_FILES = {
     "demo_poster.jpg": "image/jpeg",
     "hassan_avatar.jpg": "image/jpeg",
     "apple-touch-icon.png": "image/png",
+    "favicon.png": "image/png",
+    "favicon.ico": "image/x-icon",
 }
 
 ROBOTS_TXT = "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n"
@@ -1329,11 +1331,49 @@ FAVICON_SVG = (
 
 @app.get("/favicon.ico")
 async def favicon():
-    """Serves lightweight SVG favicon to eliminate iOS/Safari 404 requests."""
+    """Serves Hassan's circular portrait multi-size ICO favicon (falls back to PNG/SVG)."""
+    ico_path = STATIC_DIR / "favicon.ico"
+    if ico_path.is_file():
+        return FileResponse(
+            path=str(ico_path),
+            media_type="image/x-icon",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    png_path = STATIC_DIR / "favicon.png"
+    if png_path.is_file():
+        return FileResponse(
+            path=str(png_path),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
     return Response(
         content=FAVICON_SVG,
         media_type="image/svg+xml",
-        headers={"Cache-Control": "public, max-age=604800, immutable"},
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
+@app.get("/favicon.png")
+async def favicon_png():
+    """Serves Hassan's 64x64 circular PNG favicon for modern desktop & mobile browsers."""
+    png_path = STATIC_DIR / "favicon.png"
+    if png_path.is_file():
+        return FileResponse(
+            path=str(png_path),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    icon_path = STATIC_DIR / "apple-touch-icon.png"
+    if icon_path.is_file():
+        return FileResponse(
+            path=str(icon_path),
+            media_type="image/png",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+    return Response(
+        content=FAVICON_SVG,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=86400"},
     )
 
 
@@ -1369,6 +1409,7 @@ async def pwa_manifest():
         "orientation": "portrait",
         "icons": [
             {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/favicon.png", "sizes": "64x64", "type": "image/png", "purpose": "any"},
         ],
     }
     return JSONResponse(

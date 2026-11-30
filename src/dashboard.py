@@ -307,8 +307,9 @@ def render_dashboard_html(metrics: dict, conversations: list | None = None) -> s
     <meta name="theme-color" content="#0b0b0d">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="icon" type="image/svg+xml" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=2">
+    <link rel="shortcut icon" href="/favicon.ico?v=2">
     <title>Hassan Ali Farrukh AI — Management Hub</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>

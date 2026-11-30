@@ -330,10 +330,17 @@ class AuthAndSecurityIntegrationTests(unittest.TestCase):
         self.assertNotIn("submitOnboarding", r_home.text)
         self.assertNotIn("sendEmailOtp", r_home.text)
 
-        # Favicon returns 200 SVG (zero iOS 404s) and static allowlist blocks arbitrary files
+        # Favicon serves Hassan's real photo ICO & PNG (no HF letter SVG) and static allowlist blocks arbitrary files
         r_fav = self.client.get("/favicon.ico")
         self.assertEqual(r_fav.status_code, 200)
-        self.assertIn("image/svg+xml", r_fav.headers.get("content-type", ""))
+        self.assertIn("image/x-icon", r_fav.headers.get("content-type", ""))
+        self.assertTrue(r_fav.content.startswith(b"\x00\x00\x01\x00"))
+        r_fav_png = self.client.get("/favicon.png")
+        self.assertEqual(r_fav_png.status_code, 200)
+        self.assertIn("image/png", r_fav_png.headers.get("content-type", ""))
+        self.assertTrue(r_fav_png.content.startswith(b"\x89PNG"))
+        self.assertIn('/favicon.png?v=2', r_home.text)
+        self.assertNotIn('fill=\'%23ffffff\'%3EHF%3C/text%3E', r_home.text)
         self.assertEqual(self.client.get("/static/..%2F.env").status_code, 404)
         self.assertEqual(self.client.get("/static/secret.txt").status_code, 404)
 
