@@ -61,10 +61,15 @@ def _send_via_smtp(to_email: str, subject: str, html_body: str, text_body: str) 
         msg.attach(MIMEText(text_body, "plain", "utf-8"))
         msg.attach(MIMEText(html_body, "html", "utf-8"))
 
-        with smtplib.SMTP(cfg.SMTP_HOST, cfg.SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            server.login(cfg.SMTP_USER, cfg.SMTP_PASSWORD)
-            server.sendmail(cfg.SMTP_USER, [to_email], msg.as_string())
+        if int(cfg.SMTP_PORT) == 465:
+            with smtplib.SMTP_SSL(cfg.SMTP_HOST, cfg.SMTP_PORT, timeout=10) as server:
+                server.login(cfg.SMTP_USER, cfg.SMTP_PASSWORD)
+                server.sendmail(cfg.SMTP_USER, [to_email], msg.as_string())
+        else:
+            with smtplib.SMTP(cfg.SMTP_HOST, cfg.SMTP_PORT, timeout=10) as server:
+                server.starttls()
+                server.login(cfg.SMTP_USER, cfg.SMTP_PASSWORD)
+                server.sendmail(cfg.SMTP_USER, [to_email], msg.as_string())
         return True, "Sent via SMTP"
     except Exception as e:
         print(f"[Email Warning] SMTP failed for {to_email}: {e}")
